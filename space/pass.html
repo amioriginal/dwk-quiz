@@ -5,29 +5,132 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co wss://dwk-realtime.dwk-plaza.workers.dev https://dwk-feed.dwk-plaza.workers.dev https://cdn.jsdelivr.net ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><!-- 보안(2026-11-28): start.html 과 같은 줄 · 근거 reports/돈워너노우_사이트보안_20261128/REPORT.md -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>내 탑승권 · 돈워너노우</title>
+<title>좌석 선택 · 내 탑승권 · 돈워너노우</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <link rel="stylesheet" href="settle.css?v=3">
-<link rel="stylesheet" href="pass.css?v=3">
+<link rel="stylesheet" href="pass.css?v=5">
 </head>
 <body class="settle pass">
-<!-- 내 탑승권(2026-11-29 · jointhebunker 비교 1단계 + UX 개선: 10분 갱신 안내 · 탑승권 이미지 저장 · 한 줄 복사) -->
+<!-- 돈워너노우호 좌석 선택(KTX·비행기·공연장식 실시간 기내 배치도) + 팔로워·구독자 탑승권 번호 조회 (2026-11-29) -->
 <header class="nav">
   <a class="mark" href="start.html" aria-label="Don't Wanna Know 처음으로"><img src="img/profile.jpg" alt="" width="24" height="24">DON'T WANNA KNOW</a>
-  <span class="here">탑승권</span>
+  <span class="here">탑승 · 좌석 선택</span>
 </header>
 
-<main>
-  <section class="hero" aria-labelledby="passT">
-    <img class="bg" src="media/launch_p_poster.jpg" alt="" decoding="async">
-    <div class="cap">
-      <p class="eyebrow">02 탑승</p>
-      <h1 id="passT">내 탑승권</h1>
+<main class="pass-main">
+  <!-- 상단 컴팩트 헤더 + 모드 전환(좌석 선택 / 팔로워 탑승권 조회) -->
+  <section class="top-band" aria-labelledby="passT">
+    <img class="top-bg" src="media/launch_p_poster.jpg" alt="" decoding="async">
+    <div class="top-scrim" aria-hidden="true"></div>
+    <div class="top-inner">
+      <p class="eyebrow"><i class="dot" aria-hidden="true"></i>02 · BOARDING &amp; SEAT SELECTION</p>
+      <div class="top-head">
+        <div>
+          <h1 id="passT">돈워너노우호 좌석 선택</h1>
+          <p class="sub">KTX·비행기처럼 원하는 구역과 좌석을 직접 고르거나, 팔로워·구독자 순서 탑승권을 조회해 봐.</p>
+        </div>
+        <p class="live" id="live" hidden></p>
+      </div>
+      <div class="view-tabs" role="tablist" aria-label="탑승 기능 선택">
+        <button type="button" role="tab" id="tabSeat" aria-selected="true">좌석 선택 <em id="cabinBadge">실시간</em></button>
+        <button type="button" role="tab" id="tabLookup" aria-selected="false">탑승권 번호 조회</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ① KTX·비행기·공연장식 실시간 기내 좌석 선택 -->
+  <section class="cabin-sec" id="paneSeat" aria-label="기내 좌석 배치도">
+    <div class="deck-tabs" id="deckTabs" role="tablist" aria-label="우주선 구역 선택"></div>
+
+    <div class="cabin-grid">
+      <div class="cabin-left">
+        <div class="cabin-bar">
+          <div class="legend" aria-label="좌석 상태 안내">
+            <span><i class="lg lg-free"></i>선택 가능</span>
+            <span><i class="lg lg-sel"></i>선택·내 좌석</span>
+            <span><i class="lg lg-taken"></i>탑승 완료</span>
+          </div>
+          <div class="cabin-tools">
+            <button type="button" class="mini-btn" id="autoPickBtn">빈자리 자동 추천</button>
+            <button type="button" class="mini-btn" id="mySeatJump" hidden>내 좌석 보기</button>
+          </div>
+        </div>
+
+        <div class="fuselage" id="fuselage">
+          <div class="nosecone">
+            <span class="nose-arrow" aria-hidden="true">▲</span>
+            <strong id="deckTitle">DECK 01 · 퍼스트 브릿지</strong>
+            <small id="deckMeta">진행 방향 · 지구 탈출 전방 · 1-2-1 창가석</small>
+          </div>
+          <div class="col-head" id="colHead" aria-hidden="true"></div>
+          <div class="seat-rows" id="seatRows" aria-busy="true">
+            <p class="seat-load">실시간 좌석 배치도 불러오는 중…</p>
+          </div>
+          <div class="tail-cap" aria-hidden="true">▼ 후미 추진 엔진 · REAR THRUSTER</div>
+        </div>
+
+        <p class="seat-info" id="seatInfo" role="status" aria-live="polite" hidden></p>
+      </div>
+
+      <aside class="cabin-side" aria-label="선택 좌석 확정">
+        <div class="stub" id="seatStub">
+          <div class="stub-top">
+            <span class="stub-k">BOARDING SEAT</span>
+            <span class="stub-pill" id="stubStatus">좌석을 눌러 선택해 봐</span>
+          </div>
+
+          <div class="stub-seat">
+            <b id="stubCode">--</b>
+            <div>
+              <strong id="stubDeck">구역 미선택</strong>
+              <small id="stubPerk">배치도에서 빈 좌석을 누르거나 자동 추천을 눌러 봐</small>
+            </div>
+          </div>
+
+          <div class="stub-linked" id="stubLinked" hidden></div>
+
+          <form class="claim-form" id="claimForm" autocomplete="off">
+            <label for="holderIn">탑승자 이름 또는 @인스타 아이디</label>
+            <input id="holderIn" name="holder" type="text" maxlength="24" placeholder="예) @dontwannaknow.kr 또는 우주여행자" required>
+            <p class="claim-err" id="claimErr" role="alert" hidden></p>
+            <button class="btn claim-go" id="claimBtn" type="submit" disabled>좌석을 먼저 선택해 줘<i aria-hidden="true"></i></button>
+          </form>
+
+          <div class="my-confirmed" id="myConfirmed" hidden>
+            <div class="mc-head">
+              <small>내 확정 좌석</small>
+              <strong id="mcSeat">DECK 01 · 2A</strong>
+              <span id="mcHolder">@guest</span>
+            </div>
+            <div class="mc-acts">
+              <button type="button" class="btn" id="saveCabinCard">탑승권 저장<i aria-hidden="true"></i></button>
+              <button type="button" class="btn ghost" id="copyCabinLine">한 줄 복사</button>
+            </div>
+            <button type="button" class="txt-cancel" id="releaseSeat">이 좌석 취소하기</button>
+          </div>
+        </div>
+
+        <div class="recent-box">
+          <div class="rb-head">
+            <h3>방금 탑승한 크루</h3>
+            <span id="cabinCount">집계 중</span>
+          </div>
+          <ul class="rb-list" id="recentSeats"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ② 팔로워·구독자 순서 탑승권 조회 (기존 ship_pass / ship_pass_yt 100% 유지 + 선택 좌석 연동) -->
+  <section class="lookup-sec hidden" id="paneLookup" aria-label="팔로워·구독자 탑승권 조회">
+    <div class="lookup-card">
+      <p class="eyebrow">FOLLOWER &amp; SUBSCRIBER PASS</p>
+      <h2>내 탑승권 번호 조회</h2>
       <p class="sub" id="passSub">로그인·비밀번호 없이 인스타 아이디만 넣으면 좌석 번호를 찾아 줘. 좌석은 팔로우한 순서대로 새겨져.</p>
-      <div class="src" role="tablist" aria-label="어디서 탔어?"><!-- 11-29 대표 「유튜브는?? 구독자는??」 → 유튜브 공개 구독자도 같은 번호 줄 -->
+      <div class="src" role="tablist" aria-label="어디서 탔어?">
         <button type="button" role="tab" id="srcIg" aria-selected="true">인스타 팔로워</button>
         <button type="button" role="tab" id="srcYt" aria-selected="false">유튜브 구독자</button>
       </div>
@@ -44,18 +147,18 @@
         <div class="acts" id="tShare" hidden>
           <button class="btn" id="saveCard" type="button">탑승권 저장<i aria-hidden="true"></i></button>
           <button class="btn ghost" id="copyLine" type="button">한 줄 복사</button>
+          <button class="btn ghost" id="goPickSeat" type="button">기내 좌석 지정하기</button>
         </div>
         <div class="acts" id="tActs" hidden><button class="btn ghost" id="wallJoin" type="button">좌석 벽에 내 아이디 걸기<i aria-hidden="true"></i></button></div>
       </div>
       <p class="err" id="err" role="status" hidden></p>
-      <p class="live" id="live" hidden></p>
     </div>
-  </section>
 
-  <section class="wall" aria-labelledby="wallT">
-    <h2 id="wallT">좌석 벽</h2>
-    <p class="sub">탑승권 화면에서 스스로 아이디를 건 탑승객만 여기 보여. 빼고 싶으면 <a href="/contact.html">문의</a>로 알려 줘.</p>
-    <ol class="plates" id="plates"></ol>
+    <section class="wall" aria-labelledby="wallT">
+      <h2 id="wallT">좌석 벽</h2>
+      <p class="sub">탑승권 화면에서 스스로 아이디를 건 탑승객만 여기 보여. 빼고 싶으면 <a href="/contact.html">문의</a>로 알려 줘.</p>
+      <ol class="plates" id="plates"></ol>
+    </section>
   </section>
 
   <footer class="pfoot">
@@ -69,6 +172,6 @@
 
 <script src="data.js?v=16"></script>
 <script src="dwk-track.js?v=2"></script>
-<script src="pass.js?v=3"></script>
+<script src="pass.js?v=5"></script>
 </body>
 </html>

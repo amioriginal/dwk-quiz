@@ -79,9 +79,9 @@
     });
   } else fallback();
 
-  // ── 03 내 기록(이 기기) ──
-  const bm = +ls.get('best_merge', 0); if (bm > 0) $('bestMerge').textContent = `내 최고 ${bm.toLocaleString('ko-KR')}점`;
-  const bs = ls.get('best_survive', null); if (bs && bs.days) $('bestSurvive').textContent = `내 최고 ${bs.days}일`;
+  // ── 03 내 기록(이 기기 — 3D 행성 챌린지 2종) ──
+  const bo = +localStorage.getItem('dwk_best_orbit') || 0; if (bo > 0 && $('bestOrbit')) $('bestOrbit').textContent = `내 최고 ${bo.toLocaleString('ko-KR')}점`;
+  const bw = +localStorage.getItem('dwk_best_warp') || 0; if (bw > 0 && $('bestWarp')) $('bestWarp').textContent = `내 최고 ${bw.toLocaleString('ko-KR')}점`;
 
   // ── 02 탑승: 대기장 이륙 영상(11-28 대표 「우주선 이륙하는 영상으로 좀 간지나게」) — 칸이 보이면 재생, 반복 ──
   const vid = $('plazaVid');

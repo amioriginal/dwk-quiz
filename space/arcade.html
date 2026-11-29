@@ -1,142 +1,121 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<link rel="icon" href="data:,">
+<link rel="icon" href="img/icon-32.png" sizes="32x32">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co wss://dwk-realtime.dwk-plaza.workers.dev https://dwk-feed.dwk-plaza.workers.dev https://cdn.jsdelivr.net ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><!-- 보안(2026-11-28): 정해 둔 곳에서만 스크립트·연결 · 근거 reports/돈워너노우_사이트보안_20261128/REPORT.md -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co wss://dwk-realtime.dwk-plaza.workers.dev https://dwk-feed.dwk-plaza.workers.dev https://cdn.jsdelivr.net ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>행성 챌린지 · 돈워너노우</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="돈워너노우 영상 속 행성에서 직접 살아남는 행성 챌린지 4종">
+<meta name="description" content="돈워너노우호 3D 행성 챌린지 — 궤도 착륙 · 워프 질주">
 <meta property="og:title" content="돈워너노우 행성 챌린지">
-<meta property="og:image" content="img/og.jpg">
+<meta property="og:image" content="img/door/challenge_3d.jpg">
 <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="style.css?v=4">
-<link rel="stylesheet" href="game-ui.css?v=2">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <style>
-  /* 게임 목록 — SpaceX 「다가오는 발사」처럼 가는 선으로 나눈 글자 목록. 장면은 위(폰) · 왼쪽(컴퓨터) 한 장 */
-  .a-hero { min-height: 52svh; }
-  .a-hero .gx-bg { object-position: 62% 38%; }
-  .ticket { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--sans); letter-spacing: .06em; color: var(--fg2); padding: 6px 8px; border: 1px solid var(--line); border-radius: 2px; }
-  .ticket .ic { width: 14px; height: 14px; }
-  .a-list { padding: 4px 20px 48px; }
-  .a-today { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .a-today .mini { flex: none; width: 44px; height: 44px; border-radius: 50%; background-size: 118%; background-position: center 45%; box-shadow: 0 0 0 1px rgba(240, 240, 250, .2); }
-  .a-today span { min-width: 0; } .a-today small { display: block; font: 600 11px/1 var(--sans); letter-spacing: .06em; color: var(--fg3); }
-  .a-today b { display: block; margin-top: 6px; font: 700 16px/1.3 var(--sans); } .a-today em { display: block; margin-top: 3px; font: 400 13px/1.3 var(--sans); font-style: normal; color: var(--fg2); }
-  .a-today::after { content: '→'; margin-left: auto; color: var(--fg3); }
-  .a-today:active { background: rgba(240, 240, 250, .06); }
-  .games { list-style: none; margin: 0; padding: 0; }
-  .games a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 84px; padding: 16px 0; border-bottom: 1px solid var(--line); transition: background .2s; }
-  .games a:active { background: rgba(240, 240, 250, .06); }
-  .games .n { align-self: start; padding-top: 5px; font: 600 11px/1 var(--sans); letter-spacing: .08em; color: var(--fg3); }
-  .games b { display: block; font: 700 20px/1.25 var(--sans); letter-spacing: -.02em; }
-  .games .d { display: block; margin-top: 4px; font: 400 13px/1.4 var(--sans); color: var(--fg2); word-break: keep-all; }
-  .games .r { display: flex; align-items: center; gap: 12px; font: 500 12px/1.3 var(--sans); color: var(--fg2); text-align: right; white-space: nowrap; }
-  .games .r::after { content: '→'; font-size: 15px; color: var(--fg3); transition: transform .2s, color .2s; }
-  .games a:hover .r::after { color: var(--fg); transform: translateX(3px); }
-  .games .r:empty::after { margin-left: 0; }
-  .codebox { display: flex; gap: 8px; } .codebox input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .1em; }
-  .codebox .gx-btn { flex: none; }
-  .codehint { margin: 8px 0 0; }
-  .rewards { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
-  .rewards:empty { display: none; }
-  .rewards span { font: 500 12px/1 var(--sans); color: var(--fg); padding: 7px 9px; border: 1px solid var(--line); border-radius: 2px; }
-  .a-foot { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 22px; }
-  @media (min-width: 900px) {
-    .a-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-    .a-hero { position: sticky; top: 0; min-height: 100vh; }
-    .a-list { padding: 96px 48px 64px; max-width: 680px; }
-    .games b { font-size: 24px; }
-  }
+  :root { --fg:#f0f0fa; --fg2:rgba(240,240,250,.72); --fg3:rgba(240,240,250,.48); --cyan:#69e4ff; --red:#fc3d21; --line:rgba(240,240,250,.15); --hair:rgba(240,240,250,.34); --sans:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; background:#03050a; color:var(--fg); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+
+  .nav { position:fixed; z-index:20; top:0; left:0; right:0; height:calc(56px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 20px 0;
+    display:flex; align-items:center; justify-content:space-between; background:rgba(3,5,10,.82); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .mark { display:inline-flex; align-items:center; gap:9px; font:800 14px/1 var(--sans); letter-spacing:.06em; }
+  .mark img { width:24px; height:24px; border-radius:50%; display:block; }
+  .nav-r { display:flex; align-items:center; gap:16px; font:500 13px/1 var(--sans); color:var(--fg2); }
+  .nav-r a:hover { color:var(--fg); }
+
+  main { max-width:1080px; margin:0 auto; padding:calc(78px + env(safe-area-inset-top)) 20px calc(56px + env(safe-area-inset-bottom)); }
+  .head { margin-bottom:28px; }
+  .ey { margin:0 0 10px; display:flex; align-items:center; gap:8px; font:600 11px/1 var(--sans); letter-spacing:.12em; color:var(--cyan); }
+  .ey::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); }
+  h1 { margin:0 0 10px; font:800 36px/1.12 var(--sans); letter-spacing:-.03em; }
+  .sub { margin:0; max-width:520px; font:400 15px/1.55 var(--sans); color:var(--fg2); word-break:keep-all; }
+
+  .grid { display:grid; gap:18px; }
+  @media (min-width: 780px) { .grid { grid-template-columns:1fr 1fr; gap:24px; } h1 { font-size:48px; } }
+
+  .card { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; min-height:420px; padding:26px 24px;
+    border:1px solid var(--line); border-radius:12px; background:#070a14; isolation:isolate; transition:border-color .25s, transform .25s cubic-bezier(.2,.7,.2,1); }
+  .card:hover { border-color:rgba(105,228,255,.55); transform:translateY(-3px); }
+  .card .bg { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; filter:brightness(.82) contrast(1.06); transition:transform .8s cubic-bezier(.2,.7,.2,1); }
+  .card:hover .bg { transform:scale(1.04); }
+  .card::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(3,5,10,.1) 0%, rgba(3,5,10,.45) 45%, rgba(3,5,10,.95) 85%, #03050a 100%); }
+
+  .tag { display:inline-flex; align-items:center; gap:8px; margin-bottom:10px; font:700 11px/1 var(--sans); letter-spacing:.1em; color:var(--cyan); }
+  .tag span { padding:4px 7px; border:1px solid rgba(105,228,255,.45); border-radius:3px; background:rgba(3,5,10,.6); }
+  .card h2 { margin:0 0 8px; font:800 30px/1.12 var(--sans); letter-spacing:-.025em; }
+  .card p { margin:0 0 18px; font:400 14px/1.55 var(--sans); color:var(--fg2); word-break:keep-all; }
+  .meta { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:14px; border-top:1px solid rgba(240,240,250,.14); }
+  .best small { display:block; font:600 10px/1 var(--sans); letter-spacing:.08em; color:var(--fg3); }
+  .best b { display:block; margin-top:4px; font:700 18px/1 var(--sans); font-variant-numeric:tabular-nums; }
+  .cta { display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 18px; border:1px solid rgba(240,240,250,.55); border-radius:4px; background:var(--fg); color:#000; font:700 13px/1 var(--sans); letter-spacing:.03em; }
+  .card:hover .cta { background:var(--cyan); border-color:var(--cyan); }
+
+  .foot { margin-top:44px; padding-top:20px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:6px 20px; font:500 12px/1 var(--sans); color:var(--fg3); }
+  .foot a { display:inline-flex; align-items:center; min-height:36px; }
+  .foot a:hover { color:var(--fg2); }
 </style>
 </head>
-<body class="gx">
-<canvas id="stars" aria-hidden="true"></canvas>
-<header class="gx-nav">
-  <a class="gx-mark" href="start.html">돈워너노우</a>
-  <span class="gx-here">행성 챌린지</span>
-  <nav class="gx-navr"><a href="start.html">입구</a><button class="gx-icon" id="snd" type="button"></button></nav>
+<body>
+<header class="nav">
+  <a class="mark" href="start.html"><img src="img/profile.jpg" alt="" width="24" height="24">DON'T WANNA KNOW</a>
+  <nav class="nav-r">
+    <a href="pass.html">좌석 선택</a>
+    <a href="index.html#submit">행성 신청</a>
+  </nav>
 </header>
-<div class="a-wrap">
-  <section class="gx-hero a-hero">
-    <img class="gx-bg" src="img/door/challenge_3d.jpg" alt="" decoding="async">
-    <div class="gx-cap">
-      <div id="seat" hidden></div>
-      <p class="gx-eyebrow"><span>03</span>챌린지 4종</p>
-      <h1 class="gx-h1">행성 챌린지</h1>
-      <p class="gx-sub">영상 속 행성에서 직접 살아남아 봐. <b>누르면 바로 시작해.</b></p>
-    </div>
+
+<main>
+  <div class="head">
+    <p class="ey">03 · 3D PLANET CHALLENGE</p>
+    <h1>행성 챌린지</h1>
+    <p class="sub">설치 없이 바로 실행되는 실시간 3D 우주 챌린지 2종. 한 손으로 가볍게 시작해 최고 기록에 도전해 보세요.</p>
+  </div>
+
+  <section class="grid" aria-label="3D 행성 챌린지 목록">
+    <a class="card" href="orbit.html">
+      <img class="bg" src="img/door/challenge_3d.jpg" alt="" decoding="async">
+      <div class="tag"><span>3D · 원탭</span>01 · ORBITAL DROP</div>
+      <h2>궤도 착륙</h2>
+      <p>회전하는 3D 행성의 빛나는 시안 구역에 착륙선을 꽂으세요. 5대를 안착시키면 다음 행성으로 워프합니다.</p>
+      <div class="meta">
+        <div class="best"><small>내 최고 기록</small><b id="bestOrbit">도전 전</b></div>
+        <span class="cta">출격하기 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="warp.html">
+      <img class="bg" src="media/launch_p_poster.jpg" alt="" decoding="async">
+      <div class="tag"><span>3D · 스와이프</span>02 · HYPER WARP</div>
+      <h2>워프 질주</h2>
+      <p>소행성대를 뚫고 마하 속도로 질주하세요. 장애물을 아슬아슬하게 스치면 NEAR MISS 보너스가 터집니다.</p>
+      <div class="meta">
+        <div class="best"><small>내 최고 기록</small><b id="bestWarp">도전 전</b></div>
+        <span class="cta">워프 시작 →</span>
+      </div>
+    </a>
   </section>
-  <main class="a-list" id="app">
-    <a class="a-today" id="today" href="survive.html?daily=1"></a>
-    <ul class="games" id="games" aria-label="게임 — 누르면 바로 시작"></ul>
 
-    <p class="gx-label">그 밖에</p>
-    <ul class="gx-rows" id="more"></ul>
+  <footer class="foot">
+    <a href="start.html">처음으로</a>
+    <a href="/planets/">행성 도감</a>
+    <a href="/about.html">소개</a>
+    <a href="/contact.html">문의</a>
+    <a href="/privacy.html">개인정보</a>
+  </footer>
+</main>
 
-    <p class="gx-label">내 기록 · 이 기기에만 저장</p>
-    <dl class="gx-rows" id="stats"></dl>
-
-    <p class="gx-label">영상 속 코드</p>
-    <div class="codebox"><input id="code" maxlength="12" placeholder="코드" autocomplete="off" aria-label="코드 입력"><button class="gx-btn" id="redeem" type="button">코드 열기</button></div>
-    <p class="gx-note codehint">영상 마지막 1초에 코드가 숨어 있어</p>
-    <div class="rewards" id="rewards"></div>
-    <div id="follow"></div>
-    <nav class="a-foot"><a class="gx-txt" href="start.html">입구로</a><a class="gx-txt" href="index.html">영상 속 행성 고르기</a><a class="gx-txt" href="#" data-dwk-account hidden>내 기록 지키기</a></nav>
-  </main>
-</div>
-<script src="data.js?v=15"></script>
-<script src="dwk-track.js?v=2"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
-<script src="dwk-account.js?v=1"></script><!-- 내 기록 지키기(11-28 · 선택 로그인 · data.js world.providers 가 비면 안 보임) -->
-<script src="icons.js?v=1"></script>
-<script src="dwk-core.js?v=5"></script>
-<script src="dwk-prog.js?v=14"></script>
+<script src="data.js?v=16"></script>
+<script src="dwk-track.js?v=2"></script>
 <script>
 (() => {
-  const { el } = DC; const $ = (s) => document.querySelector(s);
-  const seat = (new URLSearchParams(location.search).get('seat') || '').replace(/\D/g, '').slice(0, 3);
-  const q = seat ? `?seat=${seat}` : '';
-  if (seat) { $('#seat').hidden = false; $('#seat').append(el('span', { class: 'ticket' }, DI.ic('ticket'), `비공개 테스트 · 좌석 ${seat}번`)); }
-  // 내 최고 기록(이 기기 localStorage · 입구 start.html과 같은 키)
-  const n = (v) => Number(v || 0).toLocaleString('ko-KR');
-  const bm = DC.store.get('best_merge', 0), bs = DC.store.get('best_survive', null), bl = DC.store.get('land_best', 0), bf = DC.store.get('find_best', 0);
-  const GAMES = [
-    { href: 'merge.html', name: '행성 합치기', desc: '같은 행성끼리 합쳐서 가장 큰 행성까지', best: bm ? `내 최고 ${n(bm)}점` : '' },
-    { href: 'survive.html', name: '행성 생존', desc: '카드를 좌우로 넘겨 1년 버티기 · 엔딩 수집', best: bs && bs.days ? `내 최고 ${bs.days}일` : '' },
-    { href: 'land.html', name: '행성 착륙', desc: '탭 한 번, 도는 행성의 초록에 착륙', best: bl ? `내 최고 ${n(bl)}점` : '' },
-    { href: 'find.html', name: '빈틈 찾기', desc: '장면 속 위험을 8초 안에', best: bf ? `내 최고 ${n(bf)}점` : '' },
-  ];
-  $('#games').append(...GAMES.map((g, i) => el('li', {}, el('a', { href: g.href + q },
-    el('span', { class: 'n' }, String(i + 1).padStart(2, '0')),
-    el('span', {}, el('b', {}, g.name), el('span', { class: 'd' }, g.desc)),
-    el('span', { class: 'r' }, g.best)))));
-  // 오늘의 행성 — survive.js 의 dailyPlanet()과 같은 후보·같은 시드(행성 생존 카드가 있는 행성, 숨은 행성 제외)라 같은 행성이 나온다
-  const SURV = new Set(['1-1', '1-2', '1-3', '1-4', '2-1', '2-2', '5-1', '5-2', '3-3', '5-4']);
-  const pool = DC.planets().filter(p => SURV.has(p.id));
-  const r = DC.rng(DC.seed('survive' + DC.today())); const today = pool[Math.floor(r() * pool.length)];
-  const done = DC.store.get('daily_' + DC.today(), null);
-  if (today) {
-    $('#today').href = 'survive.html?daily=1' + (seat ? `&seat=${seat}` : '');
-    $('#today').append(el('i', { class: 'mini', style: `background-image:url(${today.img})`, 'aria-hidden': 'true' }),
-      el('span', {}, el('small', {}, `오늘의 행성 · ${DC.today().slice(5).replace('-', '/')}`), el('b', {}, `${today.name}에서 1년 버티기`),
-        el('em', {}, done ? `오늘 기록 ${done.days}일 · 모두 같은 문제` : '오늘은 모두 같은 문제를 풀어')));
-  } else $('#today').remove();
-  // 그 밖에 — 광장(world·town·maker)은 탑승 대기 중이라 대기실로만 보낸다
-  $('#more').append(
-    el('li', {}, el('a', { href: 'plaza.html' + q }, '자랑 게시판', el('small', {}, '내 캐릭터 자랑하기'))),
-    el('li', {}, el('a', { href: 'start.html#wait' }, '탑승 대기실', el('small', {}, '내 캐릭터로 광장 놀기 · 열리기 전'))));
-  $('#stats').append(
-    el('div', {}, el('dt', {}, '행성 생존 · 최장'), el('dd', {}, bs && bs.days ? `${bs.days}일` : '–')),
-    el('div', {}, el('dt', {}, '모은 엔딩·업적'), el('dd', {}, String(DC.endings.total()))),
-    el('div', {}, el('dt', {}, '해금 아이템'), el('dd', {}, String(DC.rewards.list().length))));
-  const showRewards = () => { $('#rewards').replaceChildren(...DC.rewards.list().map(x => el('span', {}, DI.strip(x.label)))); };
-  showRewards();
-  $('#redeem').onclick = () => { const res = DC.redeem($('#code').value); DC.toast(res.msg); if (res.ok) { $('#code').value = ''; showRewards(); } };
-  $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#redeem').click(); });
-  $('#follow').append(DC.followCta());
-  DI.sound($('#snd'));
+  const fmt = (n) => Number(n || 0).toLocaleString('ko-KR') + '점';
+  const bo = Number(localStorage.getItem('dwk_best_orbit') || 0);
+  const bw = Number(localStorage.getItem('dwk_best_warp') || 0);
+  if (bo > 0) document.getElementById('bestOrbit').textContent = fmt(bo);
+  if (bw > 0) document.getElementById('bestWarp').textContent = fmt(bw);
 })();
 </script>
 </body>

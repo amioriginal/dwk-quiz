@@ -201,7 +201,7 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
    → 칸 사이 6px 틈(남색 #141826) · 세 칸 모두 그림(신청 = 행성 10개 img/door/apply.jpg) · 칸 위 경계선 대신 틈. */
 .tri { gap: 6px; background: #141826; }
 .panel + .panel { border-top: 0; }
-.p-apply .bg { filter: brightness(.5) saturate(.85); object-position: 50% 40%; }
+.p-apply .bg { filter: brightness(.88) saturate(1.04) contrast(1.04); object-position: 62% 38%; }
 .p-plaza .bg { filter: brightness(.95) saturate(1); } /* 이륙 영상은 이미 어두운 밤하늘 — 덜 누른다 */
 .p-plaza.is-locked .bg { filter: brightness(.82) saturate(.9); }
 @media (min-width: 900px) {
@@ -221,7 +221,7 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
    ② 신청 칸 그림이 가로판을 세로 칸에 꽉 채우느라 행성 하나만 크게 · 숫자 「3」「8」이 글자 뒤로 비침 → 숫자 뺀 2열 5행 세로판(apply_tall.jpg)으로 */
 @media (min-width: 900px) {
   .live:not([hidden]) + .tri { height: calc(100vh - 64px - 50px); min-height: 560px; }
-  .p-apply .bg { filter: brightness(.45) saturate(.85); object-position: 50% 30%; }
+  .p-apply .bg { filter: brightness(.86) saturate(1.04) contrast(1.04); object-position: 62% 38%; }
 }
 
 /* 11-29 홈 정리 + 애드센스 푸터(4링크) + 탑승권 주 단추 */

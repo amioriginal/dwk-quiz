@@ -1,60 +1,231 @@
-/* pass.css — 「내 탑승권」(2026-11-29). settle.css(입구와 같은 SpaceX·NASA 문법) 위에 이 화면 것만 더한다.
-   꽉 찬 장면 하나(이륙 영상 첫 장) · 글은 왼쪽 아래 · 단추 = 얇은 테 · 장식 0 · 화면 글자는 한국어. */
+/* pass.css v4 — 돈워너노우호 좌석 선택(KTX·비행기·공연장식 기내 배치도) + 탑승권 번호 조회 (2026-11-29) */
+body.pass { background: #02040a; color: var(--fg); overflow-x: hidden; }
 body.pass .mark { display: inline-flex; align-items: center; gap: 8px; font: 800 14px/1 var(--sans); letter-spacing: .06em; white-space: nowrap; }
 body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: block; }
 @media (max-width: 380px) { body.pass .mark { font-size: 12px; letter-spacing: .04em; } }
+body.pass .hidden { display: none !important; }
 
-.pass .hero { justify-content: flex-end; padding-bottom: calc(48px + env(safe-area-inset-bottom)); background: #000; }
-.pass .hero > .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.42); }
-.pass .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .78) 85%); pointer-events: none; }
-.pass .hero .cap { z-index: 1; width: 100%; }
+.pass-main { max-width: 1180px; margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
 
-.src { display: flex; gap: 22px; margin-top: 4px; }
-.src button { min-height: 40px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
-  font: 600 14px/1 var(--sans); color: var(--fg3); letter-spacing: .02em; }
-.src button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
-.find { display: flex; gap: 8px; margin-top: 6px; }
-.find .id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 4px; background: rgba(0, 0, 0, .5); }
+/* 상단 히어로 밴드 */
+.top-band { position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; border: 1px solid rgba(240, 240, 250, .14); background: #050812; margin: 14px 0 20px; }
+.top-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: brightness(.42) saturate(.95); }
+.top-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(2, 4, 10, .35) 0%, rgba(2, 4, 10, .82) 55%, rgba(2, 4, 10, .97) 100%); }
+.top-inner { padding: 22px 18px 18px; }
+.top-band .eyebrow { margin: 0 0 8px; display: inline-flex; align-items: center; gap: 8px; font: 700 11px/1 var(--sans); letter-spacing: .12em; color: #9be9ff; }
+.top-band .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #fc3d21; box-shadow: 0 0 10px #fc3d21; }
+.top-head { display: grid; gap: 10px; }
+.top-band h1 { margin: 0 0 6px; font: 800 28px/1.15 var(--sans); letter-spacing: -.025em; color: var(--fg); word-break: keep-all; }
+.top-band .sub { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--fg2); max-width: 580px; word-break: keep-all; }
+.pass .live { margin: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 12px; border-radius: 8px; background: rgba(105, 228, 255, .08); border: 1px solid rgba(105, 228, 255, .22); font: 500 12px/1.4 var(--sans); color: var(--fg2); font-variant-numeric: tabular-nums; justify-self: start; }
+.pass .live b { color: #69e4ff; font-weight: 700; }
+.pass .live[hidden] { display: none; }
+
+/* 메인 모드 탭 (기내 좌석 선택 / 팔로워 탑승권 번호 조회) */
+.view-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; padding: 4px; border-radius: 10px; background: rgba(240, 240, 250, .05); border: 1px solid rgba(240, 240, 250, .12); }
+.view-tabs button { min-height: 44px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--fg2); font: 700 13px/1.2 var(--sans); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: background .2s, color .2s; }
+.view-tabs button em { font-style: normal; font: 700 10px/1 var(--sans); padding: 3px 6px; border-radius: 999px; background: rgba(105, 228, 255, .16); color: #69e4ff; white-space: nowrap; }
+.view-tabs button[aria-selected="true"] { background: #f0f0fa; color: #02040a; }
+.view-tabs button[aria-selected="true"] em { background: #02040a; color: #69e4ff; }
+
+/* 구역 선택(KTX 호차 · 공연장 구역 선택) */
+.deck-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.deck-btn { text-align: left; padding: 12px 12px 10px; border-radius: 11px; border: 1px solid rgba(240, 240, 250, .13); background: rgba(10, 14, 24, .72); color: var(--fg); cursor: pointer; display: grid; gap: 5px; transition: border-color .2s, background .2s, transform .15s; }
+.deck-btn:hover { border-color: rgba(240, 240, 250, .3); }
+.deck-btn:active { transform: scale(.985); }
+.deck-btn[aria-selected="true"] { border-color: var(--accent, #69e4ff); background: rgba(14, 24, 42, .94); box-shadow: 0 0 0 1px var(--accent, #69e4ff) inset, 0 8px 24px rgba(0, 0, 0, .45); }
+.deck-btn .dk-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.deck-btn .dk-id { font: 800 10px/1 var(--sans); letter-spacing: .12em; color: var(--accent, #69e4ff); }
+.deck-btn .dk-rem { font: 700 11px/1 var(--sans); color: var(--fg2); font-variant-numeric: tabular-nums; }
+.deck-btn b { font: 700 14px/1.2 var(--sans); color: var(--fg); }
+.deck-btn small { font: 400 11px/1.25 var(--sans); color: var(--fg3); }
+.deck-btn .dk-bar { height: 3px; border-radius: 99px; background: rgba(240, 240, 250, .1); overflow: hidden; margin-top: 2px; }
+.deck-btn .dk-bar i { display: block; height: 100%; background: var(--accent, #69e4ff); border-radius: 99px; transition: width .35s ease; }
+
+/* 메인 2단 그리드: 좌석 배치도 + 우측/하단 예매 확정 카드 */
+.cabin-grid { display: grid; gap: 18px; align-items: start; }
+.cabin-left { display: grid; gap: 12px; min-width: 0; }
+.cabin-side { display: grid; gap: 14px; min-width: 0; }
+
+/* 범례 & 퀵 도구줄 */
+.cabin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(12, 16, 28, .75); border: 1px solid rgba(240, 240, 250, .1); }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font: 600 11.5px/1 var(--sans); color: var(--fg2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 14px; height: 14px; min-height: 0; flex: none; border-radius: 4px 4px 2px 2px; }
+.lg.lg-free { background: rgba(240, 240, 250, .06); border: 1.5px solid rgba(240, 240, 250, .42); }
+.lg.lg-sel { background: #69e4ff; border: 1.5px solid #69e4ff; box-shadow: 0 0 10px rgba(105, 228, 255, .55); }
+.lg.lg-taken { background: rgba(240, 240, 250, .12); border: 1.5px solid rgba(240, 240, 250, .14); position: relative; }
+.lg.lg-taken::after { content: '×'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px/1 var(--sans); color: rgba(240, 240, 250, .38); }
+.cabin-tools { display: flex; align-items: center; gap: 6px; }
+.mini-btn { padding: 7px 11px; border-radius: 7px; border: 1px solid rgba(105, 228, 255, .38); background: rgba(105, 228, 255, .1); color: #9be9ff; font: 700 11.5px/1 var(--sans); cursor: pointer; transition: background .2s, color .2s; }
+.mini-btn:hover { background: #69e4ff; color: #02040a; }
+.mini-btn[hidden] { display: none; }
+
+/* 우주선 동체 (비행기·KTX 실루엣) */
+.fuselage { position: relative; padding: 18px 12px 16px; border-radius: 44px 44px 18px 18px; background: linear-gradient(180deg, rgba(16, 24, 44, .92) 0%, rgba(8, 12, 22, .96) 28%, rgba(6, 9, 17, .98) 100%); border: 1px solid rgba(240, 240, 250, .16); box-shadow: inset 0 1px 0 rgba(105, 228, 255, .28), 0 18px 46px rgba(0, 0, 0, .55); }
+.nosecone { text-align: center; padding: 4px 8px 14px; border-bottom: 1px dashed rgba(240, 240, 250, .14); margin-bottom: 12px; display: grid; gap: 3px; justify-items: center; }
+.nose-arrow { font: 800 12px/1 var(--sans); color: #69e4ff; letter-spacing: .1em; }
+.nosecone strong { font: 800 15px/1.2 var(--sans); letter-spacing: .04em; color: var(--fg); }
+.nosecone small { font: 500 11.5px/1.3 var(--sans); color: var(--fg3); }
+
+.col-head { display: grid; align-items: center; gap: 5px; margin-bottom: 8px; padding: 0 2px; font: 700 10px/1 var(--sans); color: var(--fg3); text-align: center; letter-spacing: .08em; }
+.col-head .aisle { font-size: 9px; color: rgba(105, 228, 255, .45); }
+.seat-rows { display: grid; gap: 7px; }
+.seat-load { margin: 28px 0; text-align: center; font: 500 13px/1.4 var(--sans); color: var(--fg3); }
+
+.seat-row { display: grid; align-items: center; gap: 5px; padding: 0 2px; }
+.row-no { text-align: center; font: 700 11px/1 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; }
+.aisle-gap { text-align: center; font: 600 9px/1 var(--sans); color: rgba(240, 240, 250, .18); user-select: none; }
+
+/* 비상구 / 우주 전망창 구분선 */
+.cabin-div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 2px; padding: 6px 10px; border-radius: 6px; border: 1px dashed rgba(105, 228, 255, .32); background: rgba(105, 228, 255, .05); font: 700 10.5px/1 var(--sans); letter-spacing: .08em; color: #9be9ff; }
+.cabin-div.exit { border-color: rgba(252, 61, 33, .4); background: rgba(252, 61, 33, .08); color: #ff9c8c; }
+
+/* 개별 좌석 버튼 (KTX/항공 시트백 스타일) */
+.seat { position: relative; height: 42px; padding: 0; border-radius: 8px 8px 5px 5px; border: 1.5px solid var(--seat-bd, rgba(240, 240, 250, .28)); background: rgba(240, 240, 250, .045); color: var(--fg); font: 700 11.5px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; display: grid; place-items: center; transition: transform .14s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.seat::before { content: ''; position: absolute; top: 3px; left: 22%; right: 22%; height: 2.5px; border-radius: 99px; background: var(--seat-head, rgba(240, 240, 250, .26)); pointer-events: none; }
+.seat:hover:not(.taken) { background: rgba(105, 228, 255, .16); border-color: #69e4ff; transform: translateY(-1px); }
+.seat:active:not(.taken) { transform: scale(.94); }
+
+.seat.d1 { --seat-bd: rgba(246, 200, 102, .48); --seat-head: rgba(246, 200, 102, .55); height: 48px; }
+.seat.d2 { --seat-bd: rgba(105, 228, 255, .42); --seat-head: rgba(105, 228, 255, .5); height: 44px; }
+.seat.d3 { --seat-bd: rgba(240, 240, 250, .26); --seat-head: rgba(240, 240, 250, .28); }
+.seat.d4 { --seat-bd: rgba(186, 146, 255, .42); --seat-head: rgba(186, 146, 255, .5); height: 39px; font-size: 10.5px; }
+
+.seat.selected, .seat.mine { background: #69e4ff; border-color: #69e4ff; color: #02040a; box-shadow: 0 0 18px rgba(105, 228, 255, .55); font-weight: 800; }
+.seat.selected::before, .seat.mine::before { background: rgba(2, 4, 10, .45); }
+.seat.mine { background: #4ff0b0; border-color: #4ff0b0; box-shadow: 0 0 18px rgba(79, 240, 176, .55); }
+.seat.mine.selected { background: #69e4ff; border-color: #69e4ff; }
+
+.seat.taken { background: rgba(240, 240, 250, .06); border-color: rgba(240, 240, 250, .09); color: rgba(240, 240, 250, .28); cursor: pointer; }
+.seat.taken::before { background: rgba(240, 240, 250, .08); }
+.seat.taken::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; bottom: 4px; right: 4px; background: rgba(252, 61, 33, .65); }
+.seat.taken.captain { border-color: rgba(246, 200, 102, .45); color: rgba(246, 200, 102, .85); }
+.seat.taken.captain::after { background: #f6c866; }
+
+.tail-cap { text-align: center; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(240, 240, 250, .12); font: 700 10px/1 var(--sans); letter-spacing: .12em; color: var(--fg3); }
+
+.seat-info { margin: 0; padding: 11px 14px; border-radius: 9px; background: rgba(105, 228, 255, .1); border: 1px solid rgba(105, 228, 255, .3); font: 600 13px/1.45 var(--sans); color: var(--fg); }
+.seat-info[hidden] { display: none; }
+
+/* 우측/하단 좌석 확정 탑승권 패널 */
+.stub { padding: 18px; border-radius: 14px; background: linear-gradient(155deg, rgba(16, 24, 42, .94) 0%, rgba(7, 10, 19, .98) 100%); border: 1px solid rgba(240, 240, 250, .16); display: grid; gap: 14px; }
+.stub-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stub-k { font: 700 10px/1 var(--sans); letter-spacing: .14em; color: var(--fg3); }
+.stub-pill { font: 700 11px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: rgba(240, 240, 250, .07); color: var(--fg2); }
+.stub-pill.on { background: rgba(105, 228, 255, .16); color: #69e4ff; border: 1px solid rgba(105, 228, 255, .35); }
+.stub-pill.ok { background: rgba(79, 240, 176, .16); color: #7dffca; border: 1px solid rgba(79, 240, 176, .38); }
+
+.stub-seat { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 11px; background: rgba(2, 5, 12, .72); border: 1px solid rgba(240, 240, 250, .1); }
+.stub-seat b { flex: none; min-width: 68px; height: 58px; display: grid; place-items: center; border-radius: 9px; background: rgba(105, 228, 255, .12); border: 1px solid rgba(105, 228, 255, .36); font: 800 26px/1 var(--sans); color: #69e4ff; font-variant-numeric: tabular-nums; }
+.stub-seat strong { display: block; font: 700 15px/1.25 var(--sans); color: var(--fg); margin-bottom: 3px; }
+.stub-seat small { display: block; font: 400 12px/1.4 var(--sans); color: var(--fg2); word-break: keep-all; }
+
+.stub-linked { padding: 9px 12px; border-radius: 8px; background: rgba(79, 240, 176, .08); border: 1px solid rgba(79, 240, 176, .28); font: 600 12px/1.4 var(--sans); color: #9effd8; }
+.stub-linked[hidden] { display: none; }
+
+.claim-form { display: grid; gap: 9px; }
+.claim-form label { font: 600 12px/1.2 var(--sans); color: var(--fg2); }
+.claim-form input { width: 100%; height: 46px; padding: 0 13px; border-radius: 8px; border: 1px solid rgba(240, 240, 250, .2); background: rgba(2, 5, 12, .78); color: var(--fg); font: 500 16px/1 var(--sans); outline: none; transition: border-color .2s, box-shadow .2s; }
+.claim-form input:focus { border-color: #69e4ff; box-shadow: 0 0 0 3px rgba(105, 228, 255, .15); }
+.claim-form input::placeholder { color: var(--fg3); font-size: 14px; }
+.claim-err { margin: 0; padding: 9px 12px; border-radius: 8px; background: rgba(252, 61, 33, .14); border: 1px solid rgba(252, 61, 33, .4); font: 600 12.5px/1.4 var(--sans); color: #ffd4cc; }
+.claim-err[hidden] { display: none; }
+.claim-go { width: 100%; justify-content: space-between; min-height: 48px; border-radius: 8px; background: #f0f0fa; color: #02040a; border-color: #f0f0fa; font: 800 14px/1 var(--sans); }
+.claim-go:not([disabled]):hover { background: #69e4ff; border-color: #69e4ff; color: #02040a; }
+.claim-go[disabled] { opacity: .4; cursor: default; background: rgba(240, 240, 250, .1); color: var(--fg3); border-color: rgba(240, 240, 250, .14); }
+
+.my-confirmed { padding-top: 14px; border-top: 1px dashed rgba(240, 240, 250, .16); display: grid; gap: 10px; }
+.my-confirmed[hidden] { display: none; }
+.mc-head { display: grid; gap: 2px; }
+.mc-head small { font: 700 10px/1 var(--sans); letter-spacing: .1em; color: #7dffca; }
+.mc-head strong { font: 800 18px/1.2 var(--sans); color: var(--fg); }
+.mc-head span { font: 500 13px/1.3 var(--sans); color: var(--fg2); }
+.mc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-acts .btn { flex: 1 1 0; justify-content: center; border-radius: 8px; min-height: 42px; font-size: 13px; }
+.txt-cancel { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--fg3); font: 500 12px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.txt-cancel:hover { color: #ff9c8c; }
+
+/* 방금 탑승한 크루 목록 */
+.recent-box { padding: 16px; border-radius: 12px; background: rgba(10, 14, 24, .7); border: 1px solid rgba(240, 240, 250, .1); }
+.rb-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.rb-head h3 { margin: 0; font: 700 13px/1.2 var(--sans); color: var(--fg); }
+.rb-head span { font: 600 11.5px/1 var(--sans); color: #69e4ff; font-variant-numeric: tabular-nums; }
+.rb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 210px; overflow-y: auto; }
+.rb-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: 7px; background: rgba(240, 240, 250, .03); font: 500 12.5px/1.2 var(--sans); }
+.rb-list b { font: 800 12px/1 var(--sans); color: #69e4ff; min-width: 34px; font-variant-numeric: tabular-nums; }
+.rb-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.rb-list small { font: 500 10.5px/1 var(--sans); color: var(--fg3); white-space: nowrap; }
+
+/* ② 팔로워·구독자 번호 조회 섹션 */
+.lookup-sec { display: grid; gap: 24px; max-width: 720px; }
+.lookup-card { padding: 22px 18px; border-radius: 14px; background: rgba(10, 14, 24, .82); border: 1px solid rgba(240, 240, 250, .14); display: grid; gap: 12px; }
+.lookup-card .eyebrow { margin: 0; font: 700 11px/1 var(--sans); letter-spacing: .12em; color: #9be9ff; }
+.lookup-card h2 { margin: 0; font: 800 24px/1.2 var(--sans); color: var(--fg); }
+.lookup-card .sub { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--fg2); }
+
+.src { display: flex; gap: 22px; margin-top: 2px; border-bottom: 1px solid rgba(240, 240, 250, .12); }
+.src button { min-height: 40px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font: 600 14px/1 var(--sans); color: var(--fg3); letter-spacing: .02em; }
+.src button[aria-selected="true"] { color: var(--fg); border-bottom-color: #69e4ff; }
+.find { display: flex; gap: 8px; margin-top: 4px; }
+.find .id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 8px; background: rgba(2, 5, 12, .75); }
 .find .id span { color: var(--fg3); font: 500 16px/1 var(--sans); }
-.find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 16px/1 var(--sans); } /* 16px = 아이폰이 확대하지 않는 크기 */
+.find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 16px/1 var(--sans); }
 .find input::placeholder { color: var(--fg3); }
-.find .id:focus-within { border-color: var(--fg); }
-.find .btn { flex: none; }
+.find .id:focus-within { border-color: #69e4ff; }
+.find .btn { flex: none; border-radius: 8px; }
 
 .ticket { display: grid; gap: 6px; padding: 16px 0 2px; margin-top: 6px; border-top: 1px solid rgba(240, 240, 250, .16); }
 .ticket[hidden] { display: none; }
 .ticket small { font: 600 11px/1 var(--sans); letter-spacing: .08em; color: var(--fg3); }
-.ticket b { font: 700 44px/1 var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums; word-break: keep-all; }
-.ticket b.word { font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
-.ticket span { font: 500 15px/1.4 var(--sans); color: var(--fg); }
+.ticket b { font: 800 42px/1 var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.ticket b.word { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; }
+.ticket span { font: 500 15px/1.4 var(--sans); color: #69e4ff; }
 .ticket span:empty { display: none; }
 .ticket .bag { margin: 2px 0 0; font: 500 15px/1.45 var(--sans); color: var(--fg2); word-break: break-all; }
 .ticket .bag[hidden] { display: none; }
 .ticket .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ticket .acts[hidden] { display: none; }
-.ticket .btn.ghost { border-color: rgba(240, 240, 250, .24); color: var(--fg2); }
-.ticket .btn.ghost:hover { color: #000; }
+.btn.ghost { border-color: rgba(240, 240, 250, .24); color: var(--fg2); }
+.btn.ghost:hover { color: #000; }
 .ticket .btn.done { opacity: .6; pointer-events: none; }
+.err { margin: 0; font: 600 13px/1.45 var(--sans); color: #ff9c8c; }
+.err[hidden] { display: none; }
 
-.pass .live { margin: 10px 0 0; font: 500 13px/1.5 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; }
-.pass .live b { color: var(--fg2); font-weight: 600; }
-.pass .live[hidden] { display: none; }
-
-.wall { padding: 40px 20px 32px; max-width: 600px; }
-.wall h2 { margin: 0 0 8px; font: 700 22px/1.2 var(--sans); letter-spacing: -.01em; }
+.wall { padding: 4px 2px 16px; max-width: 720px; }
+.wall h2 { margin: 0 0 6px; font: 700 20px/1.2 var(--sans); letter-spacing: -.01em; }
+.wall .sub { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--fg2); }
 .wall .sub a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--fg3); }
-.plates { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid rgba(240, 240, 250, .12); }
-.plates li { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(240, 240, 250, .12); font: 500 15px/1.3 var(--sans); }
-.plates li b { flex: none; width: 92px; font: 600 14px/1 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.plates { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid rgba(240, 240, 250, .12); }
+.plates li { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(240, 240, 250, .12); font: 500 14.5px/1.3 var(--sans); }
+.plates li b { flex: none; width: 92px; font: 600 13.5px/1 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .plates li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plates li.empty { color: var(--fg3); }
 
-.pfoot { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); max-width: 600px;
-  border-top: 1px solid rgba(240, 240, 250, .1); font: 500 12px/1 var(--sans); color: var(--fg3); }
+.pfoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 32px; padding: 20px 0 8px; border-top: 1px solid rgba(240, 240, 250, .1); font: 500 12px/1 var(--sans); color: var(--fg3); }
 .pfoot a { display: inline-flex; align-items: center; min-height: 36px; color: var(--fg3); }
 .pfoot a:hover { color: var(--fg2); }
 
+@media (max-width: 390px) {
+  .fuselage { padding: 16px 8px 14px; border-radius: 34px 34px 16px 16px; }
+  .seat { height: 37px; font-size: 10px; }
+  .seat.d1 { height: 44px; }
+  .seat.d4 { height: 35px; font-size: 9.5px; }
+  .seat-row, .col-head { gap: 4px; }
+}
+
 @media (min-width: 900px) {
-  .pass .hero { padding-left: 64px; padding-bottom: 64px; }
-  .wall, .pfoot { padding-left: 64px; }
+  .pass-main { padding: 78px 36px 48px; }
+  .top-inner { padding: 28px 32px 24px; }
+  .top-head { grid-template-columns: 1fr auto; align-items: end; }
+  .top-band h1 { font-size: 38px; }
+  .view-tabs { max-width: 480px; }
+  .deck-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .cabin-grid { grid-template-columns: minmax(0, 1.32fr) minmax(330px, .78fr); gap: 24px; }
+  .cabin-side { position: sticky; top: 82px; }
+  .fuselage { padding: 26px 26px 20px; border-radius: 76px 76px 22px 22px; }
+  .seat { height: 46px; font-size: 12px; }
+  .seat.d1 { height: 52px; font-size: 13px; }
+  .seat.d4 { height: 42px; font-size: 11px; }
+  .seat-row, .col-head { gap: 8px; }
 }

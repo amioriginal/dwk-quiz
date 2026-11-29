@@ -16,7 +16,7 @@
 <link rel="canonical" href="https://dontwannaknow.kr/">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
-<link rel="stylesheet" href="start-doors.css?v=13">
+<link rel="stylesheet" href="start-doors.css?v=14">
 </head>
 <body class="gate">
 <!-- 입구(2026-11-28 SpaceX·NASA 문법 + 2026-11-29 홈 정리·애드센스 푸터·탑승권 주 단추 승격) -->
@@ -29,7 +29,7 @@
 <main class="tri" aria-label="하고 싶은 것 고르기">
   <!-- 01 행성 신청 -->
   <section class="panel p-apply" id="apply" aria-labelledby="pApplyT">
-    <img class="bg" src="img/door/apply_tall.jpg" alt="" decoding="async"><!-- 숫자 안 비치는 세로 행성판으로 폰·컴 통일 -->
+    <img class="bg" src="img/door/apply_3d.jpg" alt="" decoding="async"><!-- 3D 행성 탄생 히어로 썸네일 -->
     <ol class="flow" id="flow" aria-label="신청한 행성이 영상이 되기까지">
       <li data-k="total"><b>신청</b><span>행성 · 좋은 점 · 숨은 함정</span><em></em></li>
       <li data-k="queued"><b>검수</b><span>사람이 읽고 대기열에 세워</span><em></em></li>
@@ -57,7 +57,7 @@
         <div class="board-bar" aria-hidden="true"><i id="boardBar"></i></div>
         <p class="board-src" id="boardSrc"></p>
       </div>
-      <div class="acts"><a class="btn" href="pass.html">내 탑승권 찾기<i aria-hidden="true"></i></a><button class="txt wait-link" id="goWait" type="button" aria-describedby="waitNote">대기실 열림 확인</button><a class="txt" id="goFollow" href="#" target="_blank" rel="noopener">인스타에서 보기</a></div>
+      <div class="acts"><a class="btn" href="pass.html">좌석 선택 · 탑승권<i aria-hidden="true"></i></a><button class="txt wait-link" id="goWait" type="button" aria-describedby="waitNote">대기실 열림 확인</button><a class="txt" id="goFollow" href="#" target="_blank" rel="noopener">인스타에서 보기</a></div>
       <p class="note" id="waitNote" role="status" aria-live="polite" hidden></p>
     </div>
   </section>
@@ -68,11 +68,10 @@
     <div class="cap">
       <p class="eyebrow"><span>03</span>챌린지</p>
       <h2 id="pGameT">행성 챌린지</h2>
-      <p class="sub game-sub">착륙 · 1년 생존 · 행성 합치기 · 빈틈 찾기</p>
-      <ul class="games" aria-label="행성 챌린지 — 누르면 바로 시작">
-        <li><a href="merge.html">행성 합치기<small id="bestMerge"></small></a></li>
-        <li><a href="survive.html">행성 생존<small id="bestSurvive"></small></a></li>
-        <li><a href="land.html">행성 착륙</a></li>
+      <p class="sub game-sub">3D 궤도 착륙 · 워프 질주</p>
+      <ul class="games" aria-label="3D 행성 챌린지 — 누르면 바로 시작">
+        <li><a href="orbit.html">궤도 착륙<small id="bestOrbit"></small></a></li>
+        <li><a href="warp.html">워프 질주<small id="bestWarp"></small></a></li>
       </ul>
       <div class="acts"><a class="btn" href="arcade.html">플레이하기<i aria-hidden="true"></i></a></div>
     </div>
@@ -97,6 +96,6 @@
 <script src="data.js?v=16"></script>
 <script src="dwk-track.js?v=2"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
 <script src="dwk-account.js?v=1"></script><!-- 내 기록 지키기(11-28 · 선택 로그인 · data.js world.providers 가 비면 안 보임) -->
-<script src="start-doors.js?v=11"></script>
+<script src="start-doors.js?v=12"></script>
 </body>
 </html>
