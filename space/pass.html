@@ -5,117 +5,222 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co wss://dwk-realtime.dwk-plaza.workers.dev https://dwk-feed.dwk-plaza.workers.dev https://cdn.jsdelivr.net ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><!-- 보안(2026-11-28): start.html 과 같은 줄 · 근거 reports/돈워너노우_사이트보안_20261128/REPORT.md -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>좌석 선택 · 내 탑승권 · 돈워너노우</title>
+<title>우주선 탑승 · 내 탑승권 · 돈워너노우</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="img/icon-180.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#02040a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <link rel="stylesheet" href="settle.css?v=3">
-<link rel="stylesheet" href="pass.css?v=5">
+<link rel="stylesheet" href="pass.css?v=6">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
 </head>
 <body class="settle pass">
-<!-- 돈워너노우호 좌석 선택(KTX·비행기·공연장식 실시간 기내 배치도) + 팔로워·구독자 탑승권 번호 조회 (2026-11-29) -->
+<!-- 돈워너노우호 프리미엄 좌석 선택(우주선 단면 블루프린트 · 에르고노믹 기내 시트 · 항공 보딩패스) + 팔로워 탑승권 조회 (2026-11-29 v6) -->
+<div class="bg-ambient" aria-hidden="true"></div>
+
 <header class="nav">
   <a class="mark" href="start.html" aria-label="Don't Wanna Know 처음으로"><img src="img/profile.jpg" alt="" width="24" height="24">DON'T WANNA KNOW</a>
-  <span class="here">탑승 · 좌석 선택</span>
+  <div class="nav-meta">
+    <span class="flight-chip">FLIGHT DWK-01</span>
+  </div>
 </header>
 
 <main class="pass-main">
-  <!-- 상단 컴팩트 헤더 + 모드 전환(좌석 선택 / 팔로워 탑승권 조회) -->
-  <section class="top-band" aria-labelledby="passT">
-    <img class="top-bg" src="media/launch_p_poster.jpg" alt="" decoding="async">
-    <div class="top-scrim" aria-hidden="true"></div>
-    <div class="top-inner">
-      <p class="eyebrow"><i class="dot" aria-hidden="true"></i>02 · BOARDING &amp; SEAT SELECTION</p>
-      <div class="top-head">
-        <div>
-          <h1 id="passT">돈워너노우호 좌석 선택</h1>
-          <p class="sub">KTX·비행기처럼 원하는 구역과 좌석을 직접 고르거나, 팔로워·구독자 순서 탑승권을 조회해 봐.</p>
-        </div>
-        <p class="live" id="live" hidden></p>
+  <!-- 상단 에디토리얼 헤더 (박스 없는 SpaceX·Apple 미니멀 헤더) -->
+  <section class="hero-strip" aria-labelledby="passT">
+    <div class="hs-left">
+      <div class="hs-eye">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>BOARDING OPEN · EARTH → NEW PLANET</span>
       </div>
-      <div class="view-tabs" role="tablist" aria-label="탑승 기능 선택">
-        <button type="button" role="tab" id="tabSeat" aria-selected="true">좌석 선택 <em id="cabinBadge">실시간</em></button>
-        <button type="button" role="tab" id="tabLookup" aria-selected="false">탑승권 번호 조회</button>
+      <h1 id="passT">우주선 탑승</h1>
+      <p class="hs-sub">팔로워·구독자 순서 탑승권을 확인하세요. 기내 좌석 지정은 30,000명 탑승 시 열리며, 지금 3D 우주선 내부를 미리 둘러볼 수 있어요.</p>
+    </div>
+    <div class="hs-right">
+      <p class="live" id="live" hidden></p>
+      <div class="seg-tabs" role="tablist" aria-label="탑승 기능 선택">
+        <button type="button" role="tab" id="tabLookup" aria-selected="true">내 탑승권 조회</button>
+        <button type="button" role="tab" id="tabSeat" aria-selected="false">🔒 기내 미리보기 <em id="cabinBadge">3만 명 오픈</em></button>
       </div>
     </div>
   </section>
 
-  <!-- ① KTX·비행기·공연장식 실시간 기내 좌석 선택 -->
-  <section class="cabin-sec" id="paneSeat" aria-label="기내 좌석 배치도">
-    <div class="deck-tabs" id="deckTabs" role="tablist" aria-label="우주선 구역 선택"></div>
+  <!-- ① KTX·항공·실시간 3D 우주선 기내 미리보기 (좌석 지정은 30,000명 달성 시 오픈 · 서버+UI 이중 잠금) -->
+  <section class="cabin-sec hidden" id="paneSeat" aria-label="우주선 기내 좌석 배치도">
+
+    <!-- 실시간 3D 우주선 외관 · 기내 좌석 줌인 · 창밖 뷰 스테이지 -->
+    <div class="ship3d-card" aria-label="3D 우주선 기내 뷰어">
+      <div class="ship3d-stage" id="ship3dStage">
+        <canvas id="ship3dCanvas" aria-label="돈워너노우호 3D 우주선 및 좌석 시점"></canvas>
+
+        <div class="s3d-top">
+          <div class="s3d-badge">
+            <i class="s3d-dot" aria-hidden="true"></i>
+            <span id="s3dPovLabel">STARSHIP DWK-01 · 우주선 외관</span>
+          </div>
+          <div class="s3d-modes" role="group" aria-label="3D 카메라 시점 전환">
+            <button type="button" class="s3d-m on" data-mode="exterior">우주선 외관</button>
+            <button type="button" class="s3d-m" data-mode="seat">좌석 내부</button>
+            <button type="button" class="s3d-m" data-mode="window">창밖 우주</button>
+          </div>
+        </div>
+
+        <div class="s3d-bot">
+          <div class="s3d-spec">
+            <strong id="s3dSpecTitle">좌석을 클릭하면 기내 해당 자리로 줌인됩니다</strong>
+            <span id="s3dSpecSub">창가석(A·D·F·G) 선택 시 우주선 현창 너머 링 행성과 별빛을 직접 볼 수 있어요</span>
+          </div>
+          <span class="s3d-drag">드래그 · 시선 회전</span>
+        </div>
+      </div>
+
+      <div class="deck-strip-head">
+        <span class="sm-title">DECK SELECT · 우주선 4개 구역</span>
+        <span class="sm-hint">실시간 잔여 <b id="smRemain">불러오는 중</b></span>
+      </div>
+      <!-- 4개 구역 원탭 선택 -->
+      <div class="deck-tabs" id="deckTabs" role="tablist" aria-label="우주선 구역 선택"></div>
+    </div>
 
     <div class="cabin-grid">
+      <!-- 왼쪽: 에르고노믹 기내 좌석 배치도 -->
       <div class="cabin-left">
         <div class="cabin-bar">
           <div class="legend" aria-label="좌석 상태 안내">
             <span><i class="lg lg-free"></i>선택 가능</span>
-            <span><i class="lg lg-sel"></i>선택·내 좌석</span>
+            <span><i class="lg lg-sel"></i>선택 중</span>
+            <span><i class="lg lg-mine"></i>내 확정석</span>
             <span><i class="lg lg-taken"></i>탑승 완료</span>
           </div>
           <div class="cabin-tools">
-            <button type="button" class="mini-btn" id="autoPickBtn">빈자리 자동 추천</button>
-            <button type="button" class="mini-btn" id="mySeatJump" hidden>내 좌석 보기</button>
+            <button type="button" class="mini-btn accent" id="autoPickBtn">✦ 최적 창가석 추천</button>
+            <button type="button" class="mini-btn" id="mySeatJump" hidden>내 좌석</button>
           </div>
-        </div>
-
-        <div class="fuselage" id="fuselage">
-          <div class="nosecone">
-            <span class="nose-arrow" aria-hidden="true">▲</span>
-            <strong id="deckTitle">DECK 01 · 퍼스트 브릿지</strong>
-            <small id="deckMeta">진행 방향 · 지구 탈출 전방 · 1-2-1 창가석</small>
-          </div>
-          <div class="col-head" id="colHead" aria-hidden="true"></div>
-          <div class="seat-rows" id="seatRows" aria-busy="true">
-            <p class="seat-load">실시간 좌석 배치도 불러오는 중…</p>
-          </div>
-          <div class="tail-cap" aria-hidden="true">▼ 후미 추진 엔진 · REAR THRUSTER</div>
         </div>
 
         <p class="seat-info" id="seatInfo" role="status" aria-live="polite" hidden></p>
-      </div>
 
-      <aside class="cabin-side" aria-label="선택 좌석 확정">
-        <div class="stub" id="seatStub">
-          <div class="stub-top">
-            <span class="stub-k">BOARDING SEAT</span>
-            <span class="stub-pill" id="stubStatus">좌석을 눌러 선택해 봐</span>
+        <div class="fuselage" id="fuselage" data-deck="1">
+          <!-- 상단 조종석 노즈콘 -->
+          <div class="nosecone">
+            <div class="cockpit-glass" aria-hidden="true"></div>
+            <span class="nose-dir">▲ 진행 방향 · FORWARD</span>
+            <strong id="deckTitle">DECK 01 · 퍼스트 브릿지</strong>
+            <small id="deckMeta">조종석 바로 뒤 1-2-1 프라이빗 스위트</small>
           </div>
 
-          <div class="stub-seat">
-            <b id="stubCode">--</b>
-            <div>
-              <strong id="stubDeck">구역 미선택</strong>
-              <small id="stubPerk">배치도에서 빈 좌석을 누르거나 자동 추천을 눌러 봐</small>
+          <div class="cabin-interior">
+            <div class="col-head" id="colHead" aria-hidden="true"></div>
+            <div class="seat-rows" id="seatRows" aria-busy="true">
+              <p class="seat-load">실시간 기내 좌석 불러오는 중…</p>
+            </div>
+          </div>
+
+          <div class="tail-cap" aria-hidden="true">
+            <span>REAR THRUSTER BAY</span>
+            <i></i>
+            <span>후미 추진 엔진</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: SpaceX 메탈 항공권 보딩패스 + 확정 폼 -->
+      <aside class="cabin-side" aria-label="선택 좌석 보딩패스">
+        <div class="bpass" id="seatStub">
+          <div class="bp-foil" id="bpFoil" aria-hidden="true"></div>
+
+          <div class="bp-head">
+            <div class="bp-brand">
+              <i class="bp-dot" aria-hidden="true"></i>
+              <span>BOARDING PASS</span>
+            </div>
+            <span class="stub-pill" id="stubStatus">좌석 선택 대기</span>
+          </div>
+
+          <!-- 출발 → 도착 항로 헤더 (항공권 감성) -->
+          <div class="bp-route">
+            <div class="bp-port">
+              <small>ORIGIN</small>
+              <b>EAR</b>
+              <span>지구 발사대</span>
+            </div>
+            <div class="bp-arc" aria-hidden="true">
+              <span class="bp-line"></span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2L15 9L22 12L15 13.5L13 21L12 18L11 21L9 13.5L2 12L9 9L12 2Z"/></svg>
+              <span class="bp-line"></span>
+            </div>
+            <div class="bp-port right">
+              <small>DESTINATION</small>
+              <b>DWK</b>
+              <span>새 행성 궤도</span>
+            </div>
+          </div>
+
+          <!-- 선택 좌석 핵심 데이터 -->
+          <div class="bp-seat-box">
+            <div class="bp-seat-big">
+              <small>SEAT</small>
+              <b id="stubCode">--</b>
+            </div>
+            <div class="bp-seat-meta">
+              <span class="bp-class-tag" id="stubClassTag">SELECT SEAT</span>
+              <strong id="stubDeck">배치도에서 좌석을 골라 봐</strong>
+              <small id="stubPerk">창가·비상구·전망창 좌석을 자유롭게 선택할 수 있어</small>
             </div>
           </div>
 
           <div class="stub-linked" id="stubLinked" hidden></div>
 
-          <form class="claim-form" id="claimForm" autocomplete="off">
-            <label for="holderIn">탑승자 이름 또는 @인스타 아이디</label>
-            <input id="holderIn" name="holder" type="text" maxlength="24" placeholder="예) @dontwannaknow.kr 또는 우주여행자" required>
+          <!-- 항공권 절취선 + 양옆 반원 노치 -->
+          <div class="bp-perf" aria-hidden="true"></div>
+
+          <!-- 좌석 선택 잠금 안내 (30,000명 탑승 달성 시 오픈) -->
+          <div class="lock-box" id="lockBox">
+            <span class="lock-ico" aria-hidden="true">🔒</span>
+            <div>
+              <strong>좌석 지정 잠금 중 · 30,000명 탑승 시 오픈</strong>
+              <p>지금은 3D 우주선 외관·기내 좌석 시점·창가석 우주 뷰를 미리 체험해 볼 수 있어요. 탑승자 3만 명이 모이면 실제 좌석 지정이 열립니다.</p>
+            </div>
+          </div>
+
+          <!-- 탑승자 입력 & 확정 (잠금 상태에서 비활성화) -->
+          <form class="claim-form hidden" id="claimForm" autocomplete="off">
+            <label for="holderIn">PASSENGER · 탑승자 이름 또는 @아이디</label>
+            <input id="holderIn" name="holder" type="text" maxlength="24" placeholder="예) @dontwannaknow.kr 또는 우주여행자" disabled>
             <p class="claim-err" id="claimErr" role="alert" hidden></p>
-            <button class="btn claim-go" id="claimBtn" type="submit" disabled>좌석을 먼저 선택해 줘<i aria-hidden="true"></i></button>
+            <button class="btn claim-go" id="claimBtn" type="submit" disabled>🔒 30,000명 달성 시 좌석 지정 오픈<i aria-hidden="true"></i></button>
           </form>
 
+          <!-- 확정 완료 시 탑승권 저장·공유 & 바코드 -->
           <div class="my-confirmed" id="myConfirmed" hidden>
             <div class="mc-head">
-              <small>내 확정 좌석</small>
+              <small>CONFIRMED SEAT · 탑승 확정</small>
               <strong id="mcSeat">DECK 01 · 2A</strong>
               <span id="mcHolder">@guest</span>
             </div>
             <div class="mc-acts">
-              <button type="button" class="btn" id="saveCabinCard">탑승권 저장<i aria-hidden="true"></i></button>
+              <button type="button" class="btn save-primary" id="saveCabinCard">탑승권 이미지 저장<i aria-hidden="true"></i></button>
               <button type="button" class="btn ghost" id="copyCabinLine">한 줄 복사</button>
             </div>
             <button type="button" class="txt-cancel" id="releaseSeat">이 좌석 취소하기</button>
           </div>
+
+          <!-- 동적 항공권 바코드 스트립 -->
+          <div class="bp-barcode" aria-hidden="true">
+            <div class="bc-bars" id="bcBars"></div>
+            <span id="bcCode">DWK-01 · STANDBY · 100K</span>
+          </div>
         </div>
 
+        <!-- 실시간 탑승 크루 피드 -->
         <div class="recent-box">
           <div class="rb-head">
-            <h3>방금 탑승한 크루</h3>
+            <h3>실시간 탑승 크루</h3>
             <span id="cabinCount">집계 중</span>
           </div>
           <ul class="rb-list" id="recentSeats"></ul>
@@ -124,8 +229,8 @@
     </div>
   </section>
 
-  <!-- ② 팔로워·구독자 순서 탑승권 조회 (기존 ship_pass / ship_pass_yt 100% 유지 + 선택 좌석 연동) -->
-  <section class="lookup-sec hidden" id="paneLookup" aria-label="팔로워·구독자 탑승권 조회">
+  <!-- ② 팔로워·구독자 순서 탑승권 조회 (기본 열림 화면) -->
+  <section class="lookup-sec" id="paneLookup" aria-label="팔로워·구독자 탑승권 조회">
     <div class="lookup-card">
       <p class="eyebrow">FOLLOWER &amp; SUBSCRIBER PASS</p>
       <h2>내 탑승권 번호 조회</h2>
@@ -147,7 +252,7 @@
         <div class="acts" id="tShare" hidden>
           <button class="btn" id="saveCard" type="button">탑승권 저장<i aria-hidden="true"></i></button>
           <button class="btn ghost" id="copyLine" type="button">한 줄 복사</button>
-          <button class="btn ghost" id="goPickSeat" type="button">기내 좌석 지정하기</button>
+          <button class="btn ghost" id="goPickSeat" type="button">🔒 3D 기내 미리보기</button>
         </div>
         <div class="acts" id="tActs" hidden><button class="btn ghost" id="wallJoin" type="button">좌석 벽에 내 아이디 걸기<i aria-hidden="true"></i></button></div>
       </div>
@@ -170,8 +275,34 @@
   </footer>
 </main>
 
+<!-- 모바일 전용 하단 플로팅 미리보기 독 -->
+<div class="mob-dock" id="mobDock" hidden>
+  <div class="md-info">
+    <b id="mdCode">2A</b>
+    <div>
+      <strong id="mdDeck">DECK 01 · 퍼스트</strong>
+      <small id="mdPerk">창가석 · 우주 전망</small>
+    </div>
+  </div>
+  <button type="button" class="md-go" id="mdGo">🪟 창밖 우주 보기</button>
+</div>
+
 <script src="data.js?v=16"></script>
 <script src="dwk-track.js?v=2"></script>
-<script src="pass.js?v=5"></script>
+<script src="pass.js?v=6"></script>
+<script type="module">
+import { initShipCabin3D } from './ship-cabin-3d.js?v=2';
+const cv = document.getElementById('ship3dCanvas');
+if (cv) {
+  try {
+    const api = initShipCabin3D(cv, {
+      onPickSeat(code) { window.dispatchEvent(new CustomEvent('dwk-3d-pick', { detail: { code } })); },
+      onModeChange(mode) { window.dispatchEvent(new CustomEvent('dwk-3d-mode', { detail: { mode } })); }
+    });
+    window.DWK_CABIN_3D = api;
+    window.dispatchEvent(new CustomEvent('dwk-3d-ready'));
+  } catch (e) { console.warn('3D cabin init skipped', e); }
+}
+</script>
 </body>
 </html>

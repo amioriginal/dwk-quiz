@@ -1,4 +1,4 @@
-/* pass.js v4 — 돈워너노우호 실시간 기내 좌석 선택(KTX·비행기·공연장식) + 팔로워·구독자 탑승권 번호 조회 (2026-11-29)
+/* pass.js v6 — 돈워너노우호 실시간 3D 우주선·기내 좌석 줌인(KTX·항공식) + 메탈 보딩패스 + 팔로워 탑승권 조회 (2026-11-29)
    서버 RPC(Supabase anon · 표 직접 접근 차단):
      ship_cabin_map() / ship_cabin_claim(p_code, p_deck, p_label, p_token, p_pass_no) / ship_cabin_release(p_token)
      ship_pass(p_id) / ship_pass_yt(p_q) / ship_wall() / ship_wall_join(p_id) / ship_wall_join_yt(p_cid)
@@ -27,7 +27,6 @@
   };
   const rpc = (fn, body) => call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body || {}) });
 
-  // 기기 고유 토큰(본인 좌석 이동·취소용 · 해시만 서버 저장)
   function getSeatToken() {
     let tok = ls.get('seat_tok', '');
     if (!tok || typeof tok !== 'string' || tok.length < 16) {
@@ -40,7 +39,6 @@
     return tok;
   }
 
-  // 미세한 클릭 피드백음(오디오 컨텍스트 실패 시 무음)
   let actx = null;
   function tick(freq = 640, dur = 0.035) {
     try {
@@ -56,19 +54,34 @@
     } catch (e) { /* 무음 */ }
   }
 
-  // ── 상단 메인 모드 탭(기내 좌석 선택 / 팔로워 번호 조회) ──
+  // 좌석 지정 잠금 플래그 (30,000명 달성 시 해제 · 서버 ship_cabin_claim도 동시 잠금됨)
+  const CABIN_LOCKED = true;
+
+  // ── 상단 메인 모드 탭 (기본 = 내 탑승권 조회 · 두 번째 탭 = 3D 기내 미리보기) ──
   const paneSeat = $('paneSeat'), paneLookup = $('paneLookup');
   const tabSeat = $('tabSeat'), tabLookup = $('tabLookup');
   function setView(v) {
-    const isSeat = v !== 'lookup';
+    const isSeat = v === 'seat';
     tabSeat.setAttribute('aria-selected', String(isSeat));
     tabLookup.setAttribute('aria-selected', String(!isSeat));
     paneSeat.classList.toggle('hidden', !isSeat);
     paneLookup.classList.toggle('hidden', isSeat);
+    if (isSeat) {
+      // hidden 해제 직후 3D 캔버스 크기 재측정 + 씬 동기화
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        sync3D(selectedSeat ? selectedSeat.code : null);
+      });
+      syncDock();
+    } else {
+      $('mobDock').hidden = true;
+    }
   }
   tabSeat.addEventListener('click', () => setView('seat'));
   tabLookup.addEventListener('click', () => setView('lookup'));
-  if (location.hash === '#lookup') setView('lookup');
+  const syncHashView = () => setView((location.hash === '#preview' || location.hash === '#seat') ? 'seat' : 'lookup');
+  window.addEventListener('hashchange', syncHashView);
+  syncHashView();
 
   const err = $('err');
   const showErr = (msg) => { err.textContent = msg; err.hidden = !msg; };
@@ -79,7 +92,7 @@
     return;
   }
 
-  // ── 1080×1350 SpaceX 탑승권 PNG 이미지 생성(기내 좌석 + 팔로워 번호 공용) ──
+  // ── 1080×1350 SpaceX 탑승권 PNG 이미지 생성 ──
   function downloadBoardingCard(info, btnEl, defaultLabel) {
     try {
       const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -111,7 +124,9 @@
       g.lineWidth = 2; g.strokeStyle = 'rgba(240, 240, 250, 0.28)'; g.stroke();
       g.restore();
 
-      g.fillStyle = '#69e4ff'; g.fillRect(x0 + 56, y0 + 52, pw - 112, 6);
+      const foil = g.createLinearGradient(x0 + 56, 0, x0 + pw - 56, 0);
+      foil.addColorStop(0, '#69e4ff'); foil.addColorStop(0.5, '#b794ff'); foil.addColorStop(1, '#f6c866');
+      g.fillStyle = foil; g.fillRect(x0 + 56, y0 + 52, pw - 112, 6);
       g.fillStyle = '#fc3d21'; g.beginPath(); g.arc(x0 + 68, y0 + 114, 10, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(240,240,250,0.84)'; g.font = '700 28px Pretendard, -apple-system, sans-serif';
       g.fillText("DON'T WANNA KNOW · BOARDING PASS", x0 + 94, y0 + 124);
@@ -119,10 +134,10 @@
       g.fillStyle = 'rgba(240,240,250,0.62)'; g.font = '600 34px Pretendard, -apple-system, sans-serif';
       g.fillText(info.label, x0 + 56, y0 + 244);
 
-      g.fillStyle = '#f0f0fa'; g.font = '800 124px Pretendard, -apple-system, sans-serif';
+      g.fillStyle = '#f0f0fa'; g.font = '800 120px Pretendard, -apple-system, sans-serif';
       g.fillText(info.mainBig, x0 + 52, y0 + 392);
 
-      g.fillStyle = '#69e4ff'; g.font = '700 36px Pretendard, -apple-system, sans-serif';
+      g.fillStyle = '#69e4ff'; g.font = '700 34px Pretendard, -apple-system, sans-serif';
       g.fillText(info.subLine, x0 + 56, y0 + 474);
 
       if (info.extra1) {
@@ -139,7 +154,7 @@
       g.setLineDash([]);
 
       g.fillStyle = 'rgba(240,240,250,0.58)'; g.font = '500 26px Pretendard, -apple-system, sans-serif';
-      g.fillText('지구 탈출선 돈워너노우호 · 100,000석', x0 + 56, y0 + 826);
+      g.fillText('FLIGHT DWK-01 · EARTH → NEW PLANET', x0 + 56, y0 + 826);
       g.fillStyle = '#f0f0fa'; g.font = '700 32px Pretendard, -apple-system, sans-serif';
       g.fillText('dontwannaknow.kr', x0 + 56, y0 + 892);
 
@@ -170,39 +185,39 @@
   }
 
   // ══════════════════════════════════════════════════════════════
-  // ① KTX·비행기·공연장식 실시간 우주선 기내 좌석 선택
+  // ① 3D 우주선 + KTX/항공식 실시간 기내 좌석 선택
   // ══════════════════════════════════════════════════════════════
   const DECKS = [
     {
-      id: 1, code: 'DECK 01', name: '퍼스트 브릿지', short: '1~6열 · 1-2-1',
-      desc: '진행 방향 · 조종석 바로 뒤 1-2-1 프라이빗 창가석',
+      id: 1, code: 'DECK 01', cls: 'FIRST SUITE', name: '퍼스트 브릿지', short: '1~6열 · 1-2-1',
+      desc: '조종석 바로 뒤 1-2-1 프라이빗 스위트 · 전담 우주 현창',
       accent: '#f6c866', rows: [1, 6],
       layout: ['A', '|', 'B', 'C', '|', 'D'],
-      gridCols: '22px 1fr 14px 1fr 1fr 14px 1fr',
+      gridCols: '22px 1fr 16px 1fr 1fr 16px 1fr',
       windows: ['A', 'D'], aisles: ['B', 'C'],
       divAfter: null
     },
     {
-      id: 2, code: 'DECK 02', name: '파노라마 비즈니스', short: '7~14열 · 2-2',
-      desc: '진행 방향 · 천장 우주 전망창 2-2 리클라이너',
+      id: 2, code: 'DECK 02', cls: 'PANORAMA BIZ', name: '파노라마 비즈니스', short: '7~14열 · 2-2',
+      desc: '천장 유리 스타라이트 돔 개방 · 2-2 무중력 리클라이너',
       accent: '#69e4ff', rows: [7, 14],
       layout: ['A', 'B', '|', 'C', 'D'],
       gridCols: '22px 1fr 1fr 22px 1fr 1fr',
       windows: ['A', 'D'], aisles: ['B', 'C'],
-      divAfter: { row: 10, cls: '', left: '✦ 우주 전망창', right: 'OBSERVATORY ✦' }
+      divAfter: { row: 10, cls: '', left: '✦ 유리 천창 · STARLIGHT DOME', right: 'OBSERVATORY ✦' }
     },
     {
-      id: 3, code: 'DECK 03', name: '메인 아레나 홀', short: '15~26열 · 3-3',
-      desc: '진행 방향 · 중앙 아레나 3-3 · 21열 비상구 레그룸',
-      accent: '#e2e8ff', rows: [15, 26],
+      id: 3, code: 'DECK 03', cls: 'MAIN ARENA', name: '메인 아레나 홀', short: '15~26열 · 3-3',
+      desc: '중앙 광폭 3-3 크루 좌석 · 21열 비상구 광폭 레그룸',
+      accent: '#dce8ff', rows: [15, 26],
       layout: ['A', 'B', 'C', '|', 'D', 'E', 'F'],
-      gridCols: '22px 1fr 1fr 1fr 16px 1fr 1fr 1fr',
+      gridCols: '22px 1fr 1fr 1fr 18px 1fr 1fr 1fr',
       windows: ['A', 'F'], aisles: ['C', 'D'],
-      divAfter: { row: 20, cls: 'exit', left: '◀ 비상구 EXIT', right: 'EXIT 비상구 ▶' }
+      divAfter: { row: 20, cls: 'exit', left: '◀ 비상구 EXIT (광폭 레그룸)', right: 'EXIT 비상구 ▶' }
     },
     {
-      id: 4, code: 'DECK 04', name: '스타 라운지', short: '27~34열 · 2-3-2',
-      desc: '진행 방향 · 후미 꼬리날개 뷰 2-3-2 광폭 라운지',
+      id: 4, code: 'DECK 04', cls: 'STAR LOUNGE', name: '스타 라운지', short: '27~34열 · 2-3-2',
+      desc: '후미 델타 날개·이온 엔진 직관 · 2-3-2 소셜 라운지',
       accent: '#ba92ff', rows: [27, 34],
       layout: ['A', 'B', '|', 'C', 'D', 'E', '|', 'F', 'G'],
       gridCols: '22px 1fr 1fr 10px 1fr 1fr 1fr 10px 1fr 1fr',
@@ -213,37 +228,151 @@
 
   const deckSeatTotal = (dk) => (dk.rows[1] - dk.rows[0] + 1) * dk.layout.filter((x) => x !== '|').length;
   const deckById = (id) => DECKS.find((d) => d.id === id) || DECKS[0];
-  function seatPerk(dk, row, col) {
-    const pos = dk.windows.includes(col) ? '창가석 · 우주 전망' : (dk.aisles.includes(col) ? '통로석 · 빠른 이동' : '중앙석 · 안정 코어');
-    if (dk.id === 1 && row === 1) return `${pos} · 선장실 최전열`;
-    if (dk.id === 2 && (row === 10 || row === 11)) return `${pos} · 파노라마 전망창 직관`;
-    if (dk.id === 3 && row === 21) return `${pos} · 비상구 넓은 레그룸`;
-    return `${pos} · ${dk.name}`;
+
+  function seatDetail(dk, row, col) {
+    const isWin = dk.windows.includes(col);
+    const isLeft = col === 'A' || col === 'B' || (dk.id === 3 && col === 'C');
+    const isAisle = dk.aisles.includes(col);
+    const sideLabel = isWin ? (col === 'A' ? '좌현 창가석' : '우현 창가석') : (isAisle ? '통로석' : '중앙석');
+    const winView = col === 'A'
+      ? '토성형 링 행성 직관 · 1:1 전담 우주 현창'
+      : (isWin ? '자수정 쌍성 & 황금 위성 뷰 · 1:1 전담 우주 현창' : (isAisle ? 'LED 중앙 통로 · 빠른 라운지 이동' : '무중력 중앙 안정 코어'));
+    const extras = [];
+    if (dk.id === 1 && row === 1) extras.push('조종석 최전열 스위트');
+    if (dk.id === 2) extras.push('천장 별빛 유리 돔');
+    if (dk.id === 3 && row === 21) extras.push('비상구 광폭 레그룸 140cm');
+    if (dk.id === 4) extras.push('후미 추진광 직관');
+    return {
+      isWin, isLeft, sideLabel,
+      short: `${sideLabel} · ${extras[0] || dk.name}`,
+      full: [winView, ...extras].join(' · ')
+    };
   }
 
   let activeDeck = 1;
-  let occupied = new Map(); // seat_code -> { code, deck, label, pass_no }
-  let selectedSeat = null;  // { code, deck, row, col }
-  let mySeat = ls.get('my_cabin_seat', null); // { code, deck, label, pass_no }
-  let linkedPassNo = null;  // ship_pass 조회 성공 시 연동되는 팔로워 순서 번호
+  let occupied = new Map();
+  let selectedSeat = null; // { code, deck, row, col }
+  let mySeat = ls.get('my_cabin_seat', null);
+  let linkedPassNo = null;
 
   const deckTabsEl = $('deckTabs');
   const colHeadEl = $('colHead');
   const seatRowsEl = $('seatRows');
   const seatInfoEl = $('seatInfo');
-  const stubCode = $('stubCode'), stubDeck = $('stubDeck'), stubPerk = $('stubPerk'), stubStatus = $('stubStatus'), stubLinked = $('stubLinked');
+  const fuselageEl = $('fuselage');
+  const stubCode = $('stubCode'), stubDeck = $('stubDeck'), stubPerk = $('stubPerk'), stubClassTag = $('stubClassTag'), stubStatus = $('stubStatus'), stubLinked = $('stubLinked');
   const holderIn = $('holderIn'), claimErr = $('claimErr'), claimBtn = $('claimBtn');
   const myConfirmed = $('myConfirmed'), mcSeat = $('mcSeat'), mcHolder = $('mcHolder'), mySeatJump = $('mySeatJump');
+  const mobDock = $('mobDock'), mdCode = $('mdCode'), mdDeck = $('mdDeck'), mdPerk = $('mdPerk');
+  const s3dPovLabel = $('s3dPovLabel'), s3dSpecTitle = $('s3dSpecTitle'), s3dSpecSub = $('s3dSpecSub');
+  const modeBtns = [...document.querySelectorAll('.s3d-m')];
 
   const showClaimErr = (msg) => { claimErr.textContent = msg || ''; claimErr.hidden = !msg; };
   const showSeatInfo = (msg) => { seatInfoEl.textContent = msg || ''; seatInfoEl.hidden = !msg; };
 
+  // 3D 시점 HUD 업데이트 & 연동
+  function sync3D(autoFocusCode = null) {
+    const api = window.DWK_CABIN_3D;
+    if (api) {
+      api.sync({
+        deckId: activeDeck,
+        occupiedMap: occupied,
+        selectedCode: selectedSeat ? selectedSeat.code : null,
+        myCode: mySeat ? mySeat.code : null
+      });
+      if (autoFocusCode) api.focusSeat(autoFocusCode, true);
+    }
+    update3DHud();
+  }
+
+  function update3DHud() {
+    const mode = window.DWK_CABIN_3D ? window.DWK_CABIN_3D.getViewMode() : 'exterior';
+    modeBtns.forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    const dk = deckById(activeDeck);
+    const focus = selectedSeat || (mySeat && mySeat.deck === activeDeck ? parseCode(mySeat.code, mySeat.deck) : null);
+
+    if (mode === 'exterior') {
+      s3dPovLabel.textContent = `STARSHIP DWK-01 · ${dk.code} 외관`;
+      s3dSpecTitle.textContent = focus
+        ? `${dk.code} · ${focus.code} 선택됨 — 좌석 내부 시점으로 들어가 보세요`
+        : `우주선 구역을 고르고 아래 배치도에서 좌석을 눌러 보세요`;
+      s3dSpecSub.textContent = dk.desc;
+    } else if (focus) {
+      const det = seatDetail(deckById(focus.deck), focus.row, focus.col);
+      s3dPovLabel.textContent = mode === 'window'
+        ? `${focus.code} 창밖 우주 뷰 · ${det.sideLabel}`
+        : `${deckById(focus.deck).code} · ${focus.code} 기내 시점`;
+      s3dSpecTitle.textContent = `${focus.code} · ${det.short}`;
+      s3dSpecSub.textContent = det.full;
+    } else {
+      s3dPovLabel.textContent = `${dk.code} · ${dk.name} 기내 시점`;
+      s3dSpecTitle.textContent = `${dk.code} ${dk.name} 내부`;
+      s3dSpecSub.textContent = dk.desc;
+    }
+  }
+
+  function parseCode(code, deckId) {
+    const m = String(code || '').match(/^(\d+)([A-G])$/);
+    if (!m) return null;
+    return { code, deck: deckId, row: +m[1], col: m[2] };
+  }
+
+  // 3D 카메라 모드 버튼 클릭
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.mode;
+      tick(620, 0.03);
+      if (window.DWK_CABIN_3D) {
+        if ((m === 'seat' || m === 'window') && !selectedSeat && !mySeat) {
+          // 아직 좌석 미선택이면 현재 구역 첫 번째 빈 창가석에 자동 포커스
+          const firstWin = findRecommendedSeat(activeDeck);
+          if (firstWin) {
+            selectedSeat = firstWin;
+            renderCabin(); syncStub(); syncDock();
+            window.DWK_CABIN_3D.sync({ deckId: activeDeck, occupiedMap: occupied, selectedCode: firstWin.code, myCode: mySeat ? mySeat.code : null });
+          }
+        }
+        window.DWK_CABIN_3D.setViewMode(m);
+      }
+      update3DHud();
+    });
+  });
+
+  window.addEventListener('dwk-3d-ready', () => sync3D());
+  window.addEventListener('dwk-3d-mode', () => update3DHud());
+  window.addEventListener('dwk-3d-pick', (ev) => {
+    const code = ev.detail && ev.detail.code;
+    if (!code) return;
+    handleSeatClick(code, activeDeck, false);
+  });
+
+  // 동적 벡터 바코드 렌더링
+  function renderBarcode(seedStr) {
+    const wrap = $('bcBars');
+    if (!wrap) return;
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 42; i++) {
+      h ^= (i * 37 + 13); h = Math.imul(h, 16777619);
+      const bar = document.createElement('i');
+      const w = (Math.abs(h) % 3 === 0) ? 3 : ((Math.abs(h) % 2 === 0) ? 2 : 1);
+      bar.style.width = w + 'px';
+      bar.style.opacity = (0.45 + ((Math.abs(h >> 4) % 5) * 0.13)).toFixed(2);
+      frag.appendChild(bar);
+    }
+    wrap.replaceChildren(frag);
+    $('bcCode').textContent = seedStr;
+  }
+
   function renderDeckTabs() {
+    let totalAll = 0, remAll = 0;
     deckTabsEl.replaceChildren(...DECKS.map((dk) => {
       const total = deckSeatTotal(dk);
       let taken = 0;
       occupied.forEach((s) => { if (s.deck === dk.id) taken++; });
       const rem = Math.max(0, total - taken);
+      totalAll += total; remAll += rem;
       const pct = Math.round((taken / total) * 100);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'deck-btn';
@@ -253,14 +382,53 @@
       b.innerHTML = `<span class="dk-top"><span class="dk-id">${dk.code}</span><span class="dk-rem">${rem}/${total}석</span></span>`
         + `<b>${dk.name}</b><small>${dk.short}</small><span class="dk-bar"><i style="width:${Math.max(4, pct)}%"></i></span>`;
       b.addEventListener('click', () => {
-        if (activeDeck !== dk.id) { activeDeck = dk.id; tick(520, 0.03); renderDeckTabs(); renderCabin(); }
+        if (activeDeck !== dk.id) {
+          activeDeck = dk.id;
+          tick(520, 0.03);
+          renderDeckTabs();
+          renderCabin();
+          sync3D();
+        }
       });
       return b;
     }));
+    $('smRemain').textContent = `${remAll} / ${totalAll}석 남음`;
+  }
+
+  function handleSeatClick(code, deckId, scrollMobile = true) {
+    const dk = deckById(deckId);
+    const parsed = parseCode(code, deckId);
+    if (!parsed) return;
+    const occ = occupied.get(code);
+    const isMine = mySeat && mySeat.code === code;
+    showClaimErr('');
+    if (occ && !isMine && !CABIN_LOCKED) {
+      tick(260, 0.04);
+      const ptxt = occ.pass_no ? ` · ${seatNo(occ.pass_no)}` : '';
+      const cap = code === '1A' ? ' (선장석)' : '';
+      showSeatInfo(`${code} 좌석은 이미 ${occ.label}${cap}${ptxt} 님이 탑승 중이야. 다른 빈 좌석을 골라 봐!`);
+      return;
+    }
+    tick(740, 0.04);
+    selectedSeat = parsed;
+    if (occ && CABIN_LOCKED) {
+      const cap = code === '1A' ? ' (선장석)' : '';
+      showSeatInfo(`${code}${cap} 좌석 3D 시점 미리보기 중 · 실제 좌석 지정은 30,000명 달성 시 열려요.`);
+    } else {
+      showSeatInfo('');
+    }
+    renderCabin();
+    syncStub();
+    syncDock();
+    sync3D(code);
+    if (scrollMobile && window.innerWidth < 900) {
+      $('ship3dStage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 
   function renderCabin() {
     const dk = deckById(activeDeck);
+    fuselageEl.dataset.deck = String(dk.id);
     $('deckTitle').textContent = `${dk.code} · ${dk.name}`;
     $('deckMeta').textContent = dk.desc;
 
@@ -286,7 +454,7 @@
 
       dk.layout.forEach((c) => {
         if (c === '|') {
-          const gap = document.createElement('span'); gap.className = 'aisle-gap'; gap.textContent = '·';
+          const gap = document.createElement('span'); gap.className = 'aisle-gap';
           rowEl.appendChild(gap);
           return;
         }
@@ -305,25 +473,7 @@
 
         const statusTxt = isMine ? '내 확정 좌석' : (occ ? `탑승 완료 (${occ.label})` : '선택 가능');
         btn.setAttribute('aria-label', `${dk.code} ${code} 좌석 · ${statusTxt}`);
-
-        btn.addEventListener('click', () => {
-          showClaimErr('');
-          if (occ && !isMine) {
-            tick(260, 0.04);
-            const ptxt = occ.pass_no ? ` · ${seatNo(occ.pass_no)}` : '';
-            const cap = code === '1A' ? ' (선장석)' : '';
-            showSeatInfo(`${code} 좌석은 이미 ${occ.label}${cap}${ptxt} 님이 탑승 중이야. 다른 빈 좌석을 골라 봐!`);
-            return;
-          }
-          tick(740, 0.04);
-          selectedSeat = { code, deck: dk.id, row: r, col: c };
-          showSeatInfo('');
-          renderCabin();
-          syncStub();
-          if (window.innerWidth < 900) {
-            $('seatStub').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
-        });
+        btn.addEventListener('click', () => handleSeatClick(code, dk.id, false));
         rowEl.appendChild(btn);
       });
 
@@ -339,34 +489,68 @@
     seatRowsEl.replaceChildren(frag);
   }
 
+  function syncDock() {
+    if (!selectedSeat || paneSeat.classList.contains('hidden')) {
+      mobDock.hidden = true;
+      return;
+    }
+    const dk = deckById(selectedSeat.deck);
+    const det = seatDetail(dk, selectedSeat.row, selectedSeat.col);
+    mdCode.textContent = selectedSeat.code;
+    mdDeck.textContent = `${dk.code} · ${dk.name}`;
+    mdPerk.textContent = det.short;
+    mobDock.hidden = false;
+  }
+
+  $('mdGo').addEventListener('click', () => {
+    if (CABIN_LOCKED) {
+      if (window.DWK_CABIN_3D) window.DWK_CABIN_3D.setViewMode('window');
+      $('ship3dStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    $('seatStub').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => holderIn.focus(), 320);
+  });
+
   function syncStub() {
     const dk = selectedSeat ? deckById(selectedSeat.deck) : (mySeat ? deckById(mySeat.deck) : null);
     if (selectedSeat) {
       const sameAsMine = mySeat && mySeat.code === selectedSeat.code;
+      const det = seatDetail(dk, selectedSeat.row, selectedSeat.col);
       stubCode.textContent = selectedSeat.code;
+      stubClassTag.textContent = dk.cls;
+      stubClassTag.style.color = dk.accent;
       stubDeck.textContent = `${dk.code} · ${dk.name}`;
-      stubPerk.textContent = seatPerk(dk, selectedSeat.row, selectedSeat.col);
-      stubStatus.textContent = sameAsMine ? '내 확정 좌석' : '선택 중 · 확정 대기';
-      stubStatus.className = 'stub-pill ' + (sameAsMine ? 'ok' : 'on');
-      claimBtn.disabled = false;
-      claimBtn.firstChild.textContent = sameAsMine ? `${selectedSeat.code} 탑승자 이름 수정` : (mySeat ? `${selectedSeat.code}로 좌석 변경하기` : `${selectedSeat.code} 좌석 확정하기`);
-    } else if (mySeat) {
-      const m = mySeat.code.match(/^(\d+)([A-G])$/);
+      stubPerk.textContent = det.full;
+      stubStatus.textContent = CABIN_LOCKED ? '🔒 미리보기 중 · 3만 명 오픈' : (sameAsMine ? '내 확정 좌석' : '선택 중 · 확정 대기');
+      stubStatus.className = 'stub-pill ' + (CABIN_LOCKED ? 'on' : (sameAsMine ? 'ok' : 'on'));
+      claimBtn.disabled = CABIN_LOCKED;
+      claimBtn.firstChild.textContent = CABIN_LOCKED ? '🔒 30,000명 달성 시 좌석 지정 오픈' : (sameAsMine ? `${selectedSeat.code} 탑승자 이름 수정` : (mySeat ? `${selectedSeat.code}로 좌석 변경하기` : `${selectedSeat.code} 좌석 확정하기`));
+      renderBarcode(`DWK-01 · ${dk.code.replace(' ', '')}-${selectedSeat.code} · PREVIEW`);
+    } else if (mySeat && !CABIN_LOCKED) {
+      const m = parseCode(mySeat.code, mySeat.deck);
+      const det = m ? seatDetail(dk, m.row, m.col) : null;
       stubCode.textContent = mySeat.code;
+      stubClassTag.textContent = dk.cls;
+      stubClassTag.style.color = dk.accent;
       stubDeck.textContent = `${dk.code} · ${dk.name}`;
-      stubPerk.textContent = m ? seatPerk(dk, +m[1], m[2]) : dk.name;
+      stubPerk.textContent = det ? det.full : dk.name;
       stubStatus.textContent = '탑승 확정 완료';
       stubStatus.className = 'stub-pill ok';
       claimBtn.disabled = true;
       claimBtn.firstChild.textContent = '다른 빈 좌석을 누르면 변경할 수 있어';
+      renderBarcode(`DWK-01 · ${dk.code.replace(' ', '')}-${mySeat.code} · CONFIRMED`);
     } else {
       stubCode.textContent = '--';
-      stubDeck.textContent = '구역 미선택';
-      stubPerk.textContent = '배치도에서 빈 좌석을 누르거나 자동 추천을 눌러 봐';
-      stubStatus.textContent = '좌석을 눌러 선택해 봐';
+      stubClassTag.textContent = CABIN_LOCKED ? '3D PREVIEW' : 'SELECT SEAT';
+      stubClassTag.style.color = '';
+      stubDeck.textContent = '배치도에서 좌석을 골라 봐';
+      stubPerk.textContent = '창가석을 누르면 3D 기내로 줌인해 우주 현창 뷰를 미리 볼 수 있어';
+      stubStatus.textContent = CABIN_LOCKED ? '🔒 3만 명 달성 시 오픈' : '좌석 선택 대기';
       stubStatus.className = 'stub-pill';
       claimBtn.disabled = true;
-      claimBtn.firstChild.textContent = '좌석을 먼저 선택해 줘';
+      claimBtn.firstChild.textContent = CABIN_LOCKED ? '🔒 30,000명 달성 시 좌석 지정 오픈' : '좌석을 먼저 선택해 줘';
+      renderBarcode('DWK-01 · LOCKED · 30K');
     }
 
     if (linkedPassNo) {
@@ -391,8 +575,8 @@
 
   function renderRecent(list) {
     const totalSeats = DECKS.reduce((a, d) => a + deckSeatTotal(d), 0);
-    $('cabinCount').textContent = `${list.length} / ${totalSeats}석 탑승`;
-    $('cabinBadge').textContent = `${totalSeats - list.length}석`;
+    $('cabinCount').textContent = CABIN_LOCKED ? '3만 명 오픈 예정' : `${list.length} / ${totalSeats}석 탑승`;
+    $('cabinBadge').textContent = CABIN_LOCKED ? '3만 명 오픈' : `${totalSeats - list.length}석`;
     const ul = $('recentSeats');
     const items = list.slice(0, 12).map((s) => {
       const li = document.createElement('li');
@@ -406,6 +590,19 @@
     ul.replaceChildren(...items);
   }
 
+  function findRecommendedSeat(deckId) {
+    const dk = deckById(deckId);
+    const cols = dk.layout.filter((x) => x !== '|');
+    const order = [...dk.windows, ...dk.aisles, ...cols.filter((c) => !dk.windows.includes(c) && !dk.aisles.includes(c))];
+    for (const c of order) {
+      for (let r = dk.rows[0]; r <= dk.rows[1]; r++) {
+        const code = `${r}${c}`;
+        if (!occupied.has(code)) return { code, deck: dk.id, row: r, col: c };
+      }
+    }
+    return null;
+  }
+
   async function loadCabinMap() {
     try {
       const r = await rpc('ship_cabin_map', {});
@@ -413,44 +610,36 @@
       const list = Array.isArray(r.seats) ? r.seats : [];
       occupied = new Map();
       list.forEach((s) => occupied.set(s.code, s));
-      // 로컬에 저장된 내 좌석이 서버에서도 유효한지 대조
-      if (mySeat && (!occupied.has(mySeat.code) || occupied.get(mySeat.code).label !== mySeat.label)) {
-        // 다른 기기에서 취소됐거나 서버에 없으면 유지 여부 확인
-        if (!occupied.has(mySeat.code)) { mySeat = null; ls.set('my_cabin_seat', null); }
+      if (mySeat && !occupied.has(mySeat.code)) {
+        mySeat = null; ls.set('my_cabin_seat', null);
       }
       renderDeckTabs();
       renderCabin();
       renderRecent(list);
       syncStub();
+      syncDock();
+      sync3D();
     } catch (e) {
       seatRowsEl.removeAttribute('aria-busy');
       seatRowsEl.innerHTML = '<p class="seat-load">실시간 좌석 현황을 못 불러왔어. 새로고침해 줘.</p>';
     }
   }
 
-  // 빈자리 자동 추천 (창가석 우선 → 통로석 → 중앙석)
   $('autoPickBtn').addEventListener('click', () => {
-    const dk = deckById(activeDeck);
-    const cols = dk.layout.filter((x) => x !== '|');
-    const order = [...dk.windows, ...dk.aisles, ...cols.filter((c) => !dk.windows.includes(c) && !dk.aisles.includes(c))];
-    let found = null;
-    for (const c of order) {
-      for (let r = dk.rows[0]; r <= dk.rows[1]; r++) {
-        const code = `${r}${c}`;
-        if (!occupied.has(code)) { found = { code, deck: dk.id, row: r, col: c }; break; }
-      }
-      if (found) break;
-    }
+    const found = findRecommendedSeat(activeDeck);
     if (!found) {
-      showSeatInfo(`${dk.name} 구역은 만석이야! 다른 구역을 눌러 빈 좌석을 찾아 봐.`);
+      showSeatInfo(`${deckById(activeDeck).name} 구역은 만석이야! 다른 구역을 눌러 빈 좌석을 찾아 봐.`);
       return;
     }
+    const dk = deckById(activeDeck);
+    const det = seatDetail(dk, found.row, found.col);
     tick(820, 0.05);
     selectedSeat = found;
-    showSeatInfo(`추천 좌석 ${found.code} (${seatPerk(dk, found.row, found.col)}) 선택했어! 아래에서 확정해 봐.`);
+    showSeatInfo(`최적 창가석 ${found.code} (${det.short}) 선택! 위 3D 화면에서 좌석 시점과 창밖 우주를 확인해 봐.`);
     renderCabin();
     syncStub();
-    holderIn.focus();
+    syncDock();
+    sync3D(found.code);
   });
 
   mySeatJump.addEventListener('click', () => {
@@ -458,12 +647,13 @@
     activeDeck = mySeat.deck;
     renderDeckTabs();
     renderCabin();
-    $('fuselage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    sync3D(mySeat.code);
+    $('ship3dStage').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  // 좌석 확정 제출
   $('claimForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    if (CABIN_LOCKED) return showClaimErr('좌석 지정은 30,000명 탑승 달성 시 열립니다.');
     if (!selectedSeat) return showClaimErr('먼저 배치도에서 빈 좌석을 눌러 줘.');
     const label = holderIn.value.trim().replace(/\s+/g, ' ');
     if (!label) { holderIn.focus(); return showClaimErr('탑승자 이름이나 @인스타 아이디를 적어 줘.'); }
@@ -507,10 +697,10 @@
       showClaimErr('서버 연결이 불안정해. 잠시 뒤에 다시 눌러 줘.');
     } finally {
       syncStub();
+      syncDock();
     }
   });
 
-  // 내 좌석 취소
   $('releaseSeat').addEventListener('click', async () => {
     if (!mySeat) return;
     $('releaseSeat').disabled = true;
@@ -528,18 +718,18 @@
     }
   });
 
-  // 기내 확정 좌석 탑승권 이미지 저장 & 한 줄 복사
   $('saveCabinCard').addEventListener('click', () => {
     if (!mySeat) return;
     const dk = deckById(mySeat.deck);
-    const m = mySeat.code.match(/^(\d+)([A-G])$/);
+    const m = parseCode(mySeat.code, mySeat.deck);
+    const det = m ? seatDetail(dk, m.row, m.col) : null;
     downloadBoardingCard({
       label: mySeat.label,
       mainBig: `${dk.code} · ${mySeat.code}`,
-      subLine: m ? seatPerk(dk, +m[1], m[2]) : dk.name,
-      extra1: mySeat.pass_no ? `팔로워 탑승 번호 · ${seatNo(mySeat.pass_no)}` : '실시간 지정 좌석 탑승권',
+      subLine: det ? det.short : dk.name,
+      extra1: mySeat.pass_no ? `팔로워 탑승 번호 · ${seatNo(mySeat.pass_no)}` : (det ? det.full.slice(0, 34) : '실시간 지정 좌석 탑승권'),
       extra2: '돈워너노우호 출발 대기 중'
-    }, $('saveCabinCard'), '탑승권 저장');
+    }, $('saveCabinCard'), '탑승권 이미지 저장');
   });
   $('copyCabinLine').addEventListener('click', () => {
     if (!mySeat) return;
@@ -548,7 +738,6 @@
     copyText(line, $('copyCabinLine'), '한 줄 복사');
   });
 
-  // 저장된 별명 미리 채우기
   const savedHolder = ls.get('cabin_holder', '') || (mySeat && mySeat.label) || '';
   if (savedHolder) holderIn.value = savedHolder;
 
@@ -660,7 +849,7 @@
       extra2: mySeat && cardInfo.bag ? `챙긴 짐 · ${cardInfo.bag}` : ''
     }, saveBtn, '탑승권 저장');
   });
-  $('goPickSeat').addEventListener('click', () => { setView('seat'); $('fuselage').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('goPickSeat').addEventListener('click', () => { setView('seat'); $('ship3dStage').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
   const findYt = async (raw) => {
     let q = String(raw || '').trim();

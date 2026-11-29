@@ -9,14 +9,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>돈워너노우 우주</title>
 <link rel="icon" href="img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="img/icon-180.png"><!-- 11-28 대표 「유튜브 링크에 인스타·페북은 사이트 이미지가 보이는데 우리는 안 보여」 → 프로필 사진(인스타 공식 API 11-28) -->
-<meta name="description" content="행성 신청 · 돈워너노우호 탑승 · 행성 챌린지. 떨어지면 1년 버텨야 해.">
+<meta name="description" content="행성 신청 · 우주선 탑승 · 행성 챌린지. 떨어지면 1년 버텨야 해.">
 <meta property="og:title" content="돈워너노우 우주">
-<meta property="og:description" content="행성 신청 · 돈워너노우호 탑승 · 행성 챌린지. 떨어지면 1년 버텨야 해.">
+<meta property="og:description" content="행성 신청 · 우주선 탑승 · 행성 챌린지. 떨어지면 1년 버텨야 해.">
 <meta property="og:image" content="https://dontwannaknow.kr/space/img/og.jpg">
 <link rel="canonical" href="https://dontwannaknow.kr/">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
-<link rel="stylesheet" href="start-doors.css?v=14">
+<link rel="stylesheet" href="start-doors.css?v=15">
 </head>
 <body class="gate">
 <!-- 입구(2026-11-28 SpaceX·NASA 문법 + 2026-11-29 홈 정리·애드센스 푸터·탑승권 주 단추 승격) -->
@@ -29,7 +29,7 @@
 <main class="tri" aria-label="하고 싶은 것 고르기">
   <!-- 01 행성 신청 -->
   <section class="panel p-apply" id="apply" aria-labelledby="pApplyT">
-    <img class="bg" src="img/door/apply_3d.jpg" alt="" decoding="async"><!-- 3D 행성 탄생 히어로 썸네일 -->
+    <img class="bg" src="img/door/apply_3d.jpg?v=2" alt="" decoding="async"><!-- 우주인·행성 지평선 시네마틱 썸네일 -->
     <ol class="flow" id="flow" aria-label="신청한 행성이 영상이 되기까지">
       <li data-k="total"><b>신청</b><span>행성 · 좋은 점 · 숨은 함정</span><em></em></li>
       <li data-k="queued"><b>검수</b><span>사람이 읽고 대기열에 세워</span><em></em></li>
@@ -50,14 +50,14 @@
     <video class="bg" id="plazaVid" muted playsinline preload="metadata" poster="media/launch_p_poster.jpg" loop aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
     <div class="cap">
       <p class="eyebrow"><span>02</span>탑승</p>
-      <h2 id="pPlazaT">돈워너노우호 탑승</h2>
+      <h2 id="pPlazaT">우주선 탑승</h2>
       <p class="sub" id="waitSub">팔로우가 곧 탑승권이야. 탑승자 3만 명이 모이면 대기실이 열려.</p>
       <div class="board" id="board" hidden>
         <div class="board-n"><b id="boardN"></b><span id="boardGoal"></span></div>
         <div class="board-bar" aria-hidden="true"><i id="boardBar"></i></div>
         <p class="board-src" id="boardSrc"></p>
       </div>
-      <div class="acts"><a class="btn" href="pass.html">좌석 선택 · 탑승권<i aria-hidden="true"></i></a><button class="txt wait-link" id="goWait" type="button" aria-describedby="waitNote">대기실 열림 확인</button><a class="txt" id="goFollow" href="#" target="_blank" rel="noopener">인스타에서 보기</a></div>
+      <div class="acts"><a class="btn" href="pass.html">내 탑승권 찾기<i aria-hidden="true"></i></a><button class="txt wait-link" id="goWait" type="button" aria-describedby="waitNote">대기실 열림 확인</button><a class="txt" id="goFollow" href="#" target="_blank" rel="noopener">인스타에서 보기</a></div>
       <p class="note" id="waitNote" role="status" aria-live="polite" hidden></p>
     </div>
   </section>
