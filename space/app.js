@@ -326,15 +326,53 @@
   };
   const paintBoard = async () => {
     const box = $('#applyBoard'); if (!canApply) return;
-    let b; try { b = await rpc('planet_apps_board', {}, 6000); } catch (e) { console.info('신청 게시판을 못 읽음', e.name); return; }
+    const myKey = applyKey();
+    let b; try { b = await rpc('planet_apps_board', myKey ? { p_key: myKey } : {}, 6000); } catch (e) { console.info('신청 게시판을 못 읽음', e.name); return; }
     if (!b || typeof b.total !== 'number') return;
     box.replaceChildren();
     const list = Array.isArray(b.list) ? b.list : [];
-    if (!b.total && !list.length) { box.classList.add('hidden'); return; } // 아직 0건 — 빈 판은 안 건다
-    box.append(el('p', { class: 'label' }, '신청 현황 · 실제 집계'),
-      el('div', { class: 'board-n' }, ...[['이번 주', b.week], ['전체', b.total], ['대기열', b.queued], ['영상', b.made]].map(([k, n]) => el('span', {}, el('b', {}, (+n || 0).toLocaleString('ko-KR')), el('small', {}, k)))));
-    if (list.length) box.append(el('div', { class: 'board-list' }, list.map((x) => el('div', { class: 'board-row' },
-      el('b', {}, x.planet), el('span', {}, x.good), el('small', {}, [ST[x.status]?.[0], x.by ? '@' + x.by : null].filter(Boolean).join(' · '))))));
+    if (!b.total && !list.length) { box.classList.add('hidden'); return; }
+    box.append(
+      el('p', { class: 'label' }, '신청 현황 · 인기 투표'),
+      el('div', { class: 'board-n' }, ...[['이번 주', b.week], ['전체', b.total], ['대기열', b.queued], ['영상', b.made]].map(([k, n]) => el('span', {}, el('b', {}, (+n || 0).toLocaleString('ko-KR')), el('small', {}, k))))
+    );
+    if (list.length) {
+      box.append(el('p', { class: 'board-sub' }, '재밌어 보이는 행성에 투표해. 표가 많은 행성부터 영상 후보로 봐.'));
+      box.append(el('div', { class: 'board-list' }, list.map((x) => {
+        const cntEl = el('em', {}, String(x.votes || 0));
+        const voteBtn = el('button', {
+          class: 'vote-btn' + (x.voted ? ' on' : ''),
+          type: 'button',
+          'aria-pressed': String(!!x.voted),
+          'aria-label': `${x.planet} 투표`
+        }, el('i', { 'aria-hidden': 'true' }, '▲'), cntEl);
+        voteBtn.addEventListener('click', async () => {
+          const k = applyKey();
+          if (!k) return toast('브라우저 저장이 꺼져 있어 투표할 수 없어');
+          voteBtn.disabled = true;
+          try {
+            const r = await rpc('planet_app_vote', { p_no: x.no, p_key: k }, 6000);
+            if (!r || !r.ok) { toast(r?.why === 'limit' ? '하루 투표 한도에 닿았어' : '투표를 반영하지 못했어'); return; }
+            voteBtn.classList.toggle('on', !!r.voted);
+            voteBtn.setAttribute('aria-pressed', String(!!r.voted));
+            cntEl.textContent = String(r.votes ?? 0);
+            toast(r.voted ? `「${x.planet}」에 투표했어` : '투표를 취소했어');
+          } catch (e) { toast('잠시 뒤 다시 눌러 줘'); }
+          finally { voteBtn.disabled = false; }
+        });
+        const meta = [ST[x.status]?.[0], x.by ? '@' + x.by : null].filter(Boolean).join(' · ');
+        const info = el('div', { class: 'board-info' },
+          el('b', {}, x.planet),
+          el('span', {}, x.good),
+          el('small', {}, x.status === 'made' && x.video
+            ? el('a', { href: x.video, target: '_blank', rel: 'noopener' }, meta + ' · 영상 보기 ↗')
+            : meta)
+        );
+        return el('div', { class: 'board-row' }, info, voteBtn);
+      })));
+    } else {
+      box.append(el('p', { class: 'board-sub' }, '검수를 통과한 행성이 올라오면 여기서 바로 투표할 수 있어.'));
+    }
     box.classList.remove('hidden');
   };
   const draftOf = (f) => ({ planet: f.planet || '', good: f.good || '', trap: f.trap || '', ig: f.ig || '' });

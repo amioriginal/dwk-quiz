@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <!-- 11-28 대표 「영상 속 행성고르기 … 내부는 디자인이랑 디테일 디벨롭 안해놓은거야?」 → 입구(start.html)와 같은 SpaceX·NASA 문법.
      예전 종이 옷(style.css·paper.css · 1분 게임과 공용)은 이 화면에서만 빼고 pick.css 하나로. 되돌리기: reports/돈워너노우_사이트입구_20261128/이전판/내부_행성고르기_전/ -->
-<link rel="stylesheet" href="pick.css?v=3">
+<link rel="stylesheet" href="pick.css?v=5">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
@@ -85,63 +85,42 @@
     <div class="dex" id="dex"></div>
   </section>
 
-  <!-- 행성 신청(11-29 내부 3D 히어로·라이브 프리뷰·예시 칩 디벨롭) — 서버(Supabase planet_apps)로 접수 · 접수 번호 · 이 기기의 「내 신청」 상태.
-       서버를 못 쓰면 예전 「댓글 문구 복사」로 물러난다(submitOut). 근거: reports/돈워너노우_사이트입구_20261128/행성신청_자동갱신.md -->
+  <!-- 행성 신청 — SpaceX·NASA 미니멀(AI 예시·가짜 미리보기 제거) + 신청 현황 실시간 투표 -->
   <section data-view="submit" class="hidden">
     <div class="submit-hero">
-      <img class="sh-bg" src="img/door/apply_3d.jpg?v=4" alt="" decoding="async">
+      <img class="sh-bg" src="img/door/apply_3d.jpg?v=6" alt="" decoding="async">
       <div class="sh-scrim" aria-hidden="true"></div>
       <div class="sh-inner">
-        <p class="eyebrow sh-eye"><i class="dot" aria-hidden="true"></i><span>01 · PLANET SUBMISSION</span></p>
-        <h1 class="title">상상한 행성을 현실로.</h1>
-        <p class="sub">좋아 보이는데 숨은 함정이 있는 행성. 뽑히면 <b>1년 버티기 영상</b>이 되고, 영상 끝과 이 사이트에 <b>네 아이디</b>가 올라가.</p>
-        <ol class="flow4" aria-label="신청한 행성이 영상이 되기까지">
-          <li><b>신청</b><span>지금 여기서 1분 작성</span></li>
-          <li><b>검수</b><span>사람이 읽고 대기열 등록</span></li>
-          <li><b>영상</b><span>뽑히면 1년 버티기 편으로</span></li>
-          <li><b>크레딧</b><span>영상 끝·사이트에 네 아이디</span></li>
-        </ol>
+        <p class="eyebrow"><span>행성 신청</span></p>
+        <h1 class="title">네 행성을 신청해.</h1>
+        <p class="sub">좋아 보이는데 숨은 함정이 있는 행성. 뽑히면 <b>1년 버티기 영상</b>이 되고, 영상과 이 사이트에 <b>네 아이디</b>가 올라가.</p>
       </div>
     </div>
 
-    <div class="submit-grid">
-      <div class="submit-main">
+    <ol class="flow4" aria-label="신청한 행성이 영상이 되기까지">
+      <li><b>신청</b><span>지금 여기서</span></li>
+      <li><b>검수</b><span>사람이 읽고 대기열에</span></li>
+      <li><b>투표·영상</b><span>표가 많은 행성부터 후보로</span></li>
+      <li><b>크레딧</b><span>영상 끝과 이 사이트에 네 아이디</span></li>
+    </ol>
+
+    <div class="submit-cols">
+      <div class="submit-left">
         <div class="mine hidden" id="applyMine" aria-live="polite"></div>
 
-        <div class="inspo" aria-label="행성 아이디어 예시">
-          <span class="inspo-lbl">아이디어 예시 <small>누르면 바로 채워져요</small></span>
-          <div class="inspo-chips">
-            <button type="button" class="chip" data-p="끝없는 이불 행성" data-g="언제 누워도 딱 좋은 포근한 온도야" data-t="근데 한번 누우면 이불이 절대 안 놔 줘">끝없는 이불 행성</button>
-            <button type="button" class="chip" data-p="거꾸로 중력 바다" data-g="하늘 위 산호섬을 맨몸으로 헤엄쳐 다녀" data-t="1시간마다 중력이 뒤집혀서 숨 쉴 곳이 바뀌어">거꾸로 중력 바다</button>
-            <button type="button" class="chip" data-p="매일 1등 로또 섬" data-g="아침마다 10억이 꽂히고 뭐든 살 수 있어" data-t="해 질 때까지 다 못 쓰면 다음 날 섬이 가라앉아">매일 1등 로또 섬</button>
-          </div>
-        </div>
-
-        <form class="form submit-card" id="submitForm" autocomplete="off" novalidate>
-          <label>
-            <span class="fld-top"><span>행성 이름</span><em class="cnt" data-cnt="planet">0 / 30</em></span>
-            <input name="planet" maxlength="30" placeholder="예) 끝없는 이불 행성" required>
-          </label>
-          <label>
-            <span class="fld-top"><span>좋은 점 <small>낙원 같은 부분</small></span><em class="cnt" data-cnt="good">0 / 80</em></span>
-            <textarea name="good" maxlength="80" rows="2" placeholder="예) 언제 누워도 딱 좋은 온도야" required></textarea>
-          </label>
-          <label>
-            <span class="fld-top"><span>숨은 함정 <small class="seal">비공개 봉인</small></span><em class="cnt" data-cnt="trap">0 / 80</em></span>
-            <textarea name="trap" maxlength="80" rows="2" placeholder="예) 근데 한번 누우면 이불이 안 놔 줘 (공개 목록엔 안 보여)" required></textarea>
-          </label>
-          <label>
-            <span class="fld-top"><span>인스타 아이디 <small>선택 · 뽑히면 크레딧에 써</small></span></span>
-            <span class="at"><input name="ig" maxlength="31" placeholder="dontwannaknow.kr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></span>
-          </label>
+        <form class="form" id="submitForm" autocomplete="off" novalidate>
+          <label>행성 이름<input name="planet" maxlength="30" placeholder="예) 끝없는 이불 행성" required></label>
+          <label>좋은 점 <small>낙원 같은 부분</small><textarea name="good" maxlength="80" rows="2" placeholder="예) 언제 누워도 딱 좋은 온도야" required></textarea></label>
+          <label>숨은 함정 <small>영상의 반전 — 공개 목록엔 안 보여</small><textarea name="trap" maxlength="80" rows="2" placeholder="예) 근데 한번 누우면 이불이 안 놔 줘" required></textarea></label>
+          <label>인스타 아이디 <small>선택 · 뽑히면 크레딧에 써</small><span class="at"><input name="ig" maxlength="31" placeholder="dontwannaknow.kr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></span></label>
           <label class="check"><input type="checkbox" name="over14" required><span>만 14세 이상이야</span></label>
           <p class="warn">실명·학교·전화번호·사진은 쓰지 마. 욕설·연락처·링크가 들어가면 접수가 안 돼. 적은 내용과 아이디만 저장하고, 지우고 싶으면 인스타 DM으로 접수 번호를 보내 줘.</p>
           <p class="form-err" id="applyErr" role="alert" hidden></p>
-          <button class="btn primary wide submit-go" type="submit" id="applyBtn">신청하기<i aria-hidden="true"></i></button>
+          <button class="btn primary wide" type="submit" id="applyBtn">신청하기<i aria-hidden="true"></i></button>
         </form>
 
         <div class="done hidden" id="applyDone" tabindex="-1">
-          <p class="eyebrow"><i class="dot ok" aria-hidden="true"></i><span>접수 완료 · CONFIRMED</span></p>
+          <p class="eyebrow"><span>접수 완료</span></p>
           <p class="done-no"><small>접수 번호</small><b id="doneNo">—</b></p>
           <h2 class="done-name" id="doneName">—</h2>
           <p class="done-msg" id="doneMsg"></p>
@@ -163,40 +142,10 @@
         </div>
       </div>
 
-      <aside class="submit-side" aria-label="행성 시안 미리보기">
-        <div class="dossier" id="dossier">
-          <div class="dos-top">
-            <span class="dos-live"><i aria-hidden="true"></i>LIVE PREVIEW</span>
-            <span class="dos-code" id="pvState">DRAFT</span>
-          </div>
-          <div class="dos-orb-wrap" aria-hidden="true">
-            <div class="dos-orb" id="pvOrb"></div>
-            <div class="dos-ring"></div>
-          </div>
-          <p class="dos-k">PLANET DESIGNATION</p>
-          <h2 class="dos-name" id="pvPlanet">행성 이름을 입력해 봐</h2>
-          <div class="dos-row">
-            <span>낙원 포인트</span>
-            <p id="pvGood">시청자들이 혹할 만한 좋은 점을 적어 줘.</p>
-          </div>
-          <div class="dos-row trap">
-            <span>숨은 함정 <em>LOCKED</em></span>
-            <p id="pvTrap">영상의 반전 (공개 대기열에는 비공개 처리돼)</p>
-          </div>
-          <div class="dos-foot">
-            <div><small>CREDIT</small><strong id="pvIg">@익명 생존자</strong></div>
-            <span class="dos-badge">1년 버티기 후보</span>
-          </div>
-        </div>
-        <ul class="dos-tips">
-          <li><b>채택 팁</b> 한 줄만 읽어도 “갈까 말까?” 고민되는 반전이 가장 잘 뽑혀요.</li>
-          <li><b>반전 보호</b> 숨은 함정은 제작진만 확인하며 공개 대기열에 노출되지 않아요.</li>
-          <li><b>수정·삭제</b> 접수 번호를 @dontwannaknow.kr DM으로 보내면 바로 지워 드려요.</li>
-        </ul>
-      </aside>
+      <div class="submit-right">
+        <div class="board hidden" id="applyBoard" aria-live="polite"></div>
+      </div>
     </div>
-
-    <div class="board hidden" id="applyBoard"></div>
 
     <footer class="sub-foot">
       <a href="/planets/">행성 도감</a>
@@ -274,7 +223,7 @@
 <script src="data.js?v=15"></script>
 <script src="dwk-track.js?v=2"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
 <script src="icons.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 <script src="dwk-core.js?v=5"></script>
 <script type="module">
 // 3D 캐릭터 카드(maker.html과 같은 캐릭터) — 「캐릭터」 화면을 열 때만 three.js를 불러온다
@@ -300,70 +249,6 @@ addEventListener('hashchange', onRoute); onRoute();
 ready().catch(() => {});
 $('#copyCode').addEventListener('click', async () => { await ready(); try { await navigator.clipboard.writeText(window.DWK_CHAR.code); DC.toast('캐릭터 코드 복사했어'); } catch { DC.toast(window.DWK_CHAR.code); } });
 $('#saveAvatar').addEventListener('click', async () => { await show(); if (card) DC.shareCanvas(card, `돈워너노우_캐릭터_${window.DWK_CHAR.code}.png`, `내 캐릭터 「${K.charName(S)}」 · @${DWK.site.handle}`); });
-</script>
-<script>
-// 행성 신청 라이브 시안 카드 · 글자 수 카운터 · 아이디어 예시 칩 (app.js 접수 로직 무손상 보강)
-(() => {
-  const form = document.getElementById('submitForm');
-  if (!form) return;
-  const f = (n) => form.querySelector(`[name="${n}"]`);
-  const pvPlanet = document.getElementById('pvPlanet');
-  const pvGood = document.getElementById('pvGood');
-  const pvTrap = document.getElementById('pvTrap');
-  const pvIg = document.getElementById('pvIg');
-  const pvState = document.getElementById('pvState');
-  const pvOrb = document.getElementById('pvOrb');
-  const chips = [...document.querySelectorAll('.inspo-chips .chip')];
-  const hashHue = (s) => { let h = 235; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
-
-  function sync() {
-    const p = (f('planet')?.value || '').trim();
-    const g = (f('good')?.value || '').trim();
-    const t = (f('trap')?.value || '').trim();
-    const ig = (f('ig')?.value || '').trim().replace(/^@+/, '');
-
-    for (const [k, max] of [['planet', 30], ['good', 80], ['trap', 80]]) {
-      const el = document.querySelector(`[data-cnt="${k}"]`);
-      const len = (f(k)?.value || '').length;
-      if (el) { el.textContent = `${len} / ${max}`; el.classList.toggle('near', len >= max - 5); }
-    }
-
-    pvPlanet.textContent = p || '행성 이름을 입력해 봐';
-    pvPlanet.classList.toggle('empty', !p);
-    pvGood.textContent = g || '시청자들이 혹할 만한 좋은 점을 적어 줘.';
-    pvGood.classList.toggle('empty', !g);
-    pvTrap.textContent = t ? `반전 봉인됨 · ${t.length}자 작성 완료` : '영상의 반전 (공개 대기열에는 비공개 처리돼)';
-    pvTrap.classList.toggle('sealed', !!t);
-    pvIg.textContent = ig ? `@${ig}` : '@익명 생존자';
-
-    const ready = !!(p && g && t);
-    pvState.textContent = ready ? 'READY TO LAUNCH' : 'DRAFT';
-    pvState.classList.toggle('ready', ready);
-
-    if (pvOrb) {
-      const h = p ? hashHue(p) : 258;
-      const h2 = (h + 48) % 360;
-      pvOrb.style.background = `radial-gradient(circle at 32% 28%, hsl(${h2} 90% 72%) 0%, hsl(${h} 65% 42%) 42%, hsl(${h} 58% 14%) 78%, #04060d 100%)`;
-      pvOrb.style.boxShadow = `0 0 36px hsla(${h2}, 90%, 60%, .35), inset -14px -14px 28px rgba(0,0,0,.78)`;
-    }
-  }
-
-  form.addEventListener('input', sync);
-  form.addEventListener('reset', () => setTimeout(sync, 0));
-  chips.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      f('planet').value = btn.dataset.p || '';
-      f('good').value = btn.dataset.g || '';
-      f('trap').value = btn.dataset.t || '';
-      chips.forEach((c) => c.classList.toggle('on', c === btn));
-      form.dispatchEvent(new Event('input', { bubbles: true }));
-      sync();
-      f('planet').focus();
-    });
-  });
-  addEventListener('hashchange', sync);
-  setTimeout(sync, 30);
-})();
 </script>
 </body>
 </html>
