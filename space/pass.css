@@ -30,14 +30,17 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .ticket span:empty { display: none; }
 .ticket .bag { margin: 2px 0 0; font: 500 15px/1.45 var(--sans); color: var(--fg2); word-break: break-all; }
 .ticket .bag[hidden] { display: none; }
-.ticket .acts { margin-top: 4px; }
+.ticket .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ticket .acts[hidden] { display: none; }
+.ticket .btn.ghost { border-color: rgba(240, 240, 250, .24); color: var(--fg2); }
+.ticket .btn.ghost:hover { color: #000; }
 .ticket .btn.done { opacity: .6; pointer-events: none; }
 
 .pass .live { margin: 10px 0 0; font: 500 13px/1.5 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; }
 .pass .live b { color: var(--fg2); font-weight: 600; }
 .pass .live[hidden] { display: none; }
 
-.wall { padding: 40px 20px calc(60px + env(safe-area-inset-bottom)); max-width: 600px; }
+.wall { padding: 40px 20px 32px; max-width: 600px; }
 .wall h2 { margin: 0 0 8px; font: 700 22px/1.2 var(--sans); letter-spacing: -.01em; }
 .wall .sub a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--fg3); }
 .plates { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid rgba(240, 240, 250, .12); }
@@ -46,7 +49,12 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .plates li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plates li.empty { color: var(--fg3); }
 
+.pfoot { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); max-width: 600px;
+  border-top: 1px solid rgba(240, 240, 250, .1); font: 500 12px/1 var(--sans); color: var(--fg3); }
+.pfoot a { display: inline-flex; align-items: center; min-height: 36px; color: var(--fg3); }
+.pfoot a:hover { color: var(--fg2); }
+
 @media (min-width: 900px) {
   .pass .hero { padding-left: 64px; padding-bottom: 64px; }
-  .wall { padding-left: 64px; }
+  .wall, .pfoot { padding-left: 64px; }
 }

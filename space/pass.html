@@ -11,14 +11,10 @@
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <link rel="stylesheet" href="settle.css?v=3">
-<link rel="stylesheet" href="pass.css?v=2">
+<link rel="stylesheet" href="pass.css?v=3">
 </head>
 <body class="settle pass">
-<!-- 내 탑승권(2026-11-29 · 대표 「영상 싹다 보고 분석해서 우리 사이트도 디벨롭하고 …」 → jointhebunker 비교 1단계)
-     아이디를 넣으면 돈워너노우호 좌석 번호. 좌석 = 팔로우 순서(편장부 H50 · 인스타 「내 정보 다운로드」 팔로워 명단).
-     명단은 서버 함수 ship_pass 가 그 한 사람 줄만 돌려준다 — 남의 아이디는 이 파일에 하나도 없다.
-     문구 규칙: 「팔로우했으니 확정」 안 씀(명단 날짜를 같이 적는다) · 명령형·선착순 문구 안 씀.
-     설계·시험: reports/돈워너노우_탑승권_20261129/REPORT.md -->
+<!-- 내 탑승권(2026-11-29 · jointhebunker 비교 1단계 + UX 개선: 10분 갱신 안내 · 탑승권 이미지 저장 · 한 줄 복사) -->
 <header class="nav">
   <a class="mark" href="start.html" aria-label="Don't Wanna Know 처음으로"><img src="img/profile.jpg" alt="" width="24" height="24">DON'T WANNA KNOW</a>
   <span class="here">탑승권</span>
@@ -30,7 +26,7 @@
     <div class="cap">
       <p class="eyebrow">02 탑승</p>
       <h1 id="passT">내 탑승권</h1>
-      <p class="sub" id="passSub">인스타 아이디를 넣으면 돈워너노우호 좌석 번호를 찾아 줘. 좌석은 팔로우한 순서대로 새겨져.</p>
+      <p class="sub" id="passSub">로그인·비밀번호 없이 인스타 아이디만 넣으면 좌석 번호를 찾아 줘. 좌석은 팔로우한 순서대로 새겨져.</p>
       <div class="src" role="tablist" aria-label="어디서 탔어?"><!-- 11-29 대표 「유튜브는?? 구독자는??」 → 유튜브 공개 구독자도 같은 번호 줄 -->
         <button type="button" role="tab" id="srcIg" aria-selected="true">인스타 팔로워</button>
         <button type="button" role="tab" id="srcYt" aria-selected="false">유튜브 구독자</button>
@@ -45,7 +41,11 @@
         <span id="tClass"></span>
         <p class="bag" id="tBag" hidden></p>
         <p class="sub" id="tNote"></p>
-        <div class="acts" id="tActs" hidden><button class="btn" id="wallJoin" type="button">좌석 벽에 내 아이디 걸기<i aria-hidden="true"></i></button></div>
+        <div class="acts" id="tShare" hidden>
+          <button class="btn" id="saveCard" type="button">탑승권 저장<i aria-hidden="true"></i></button>
+          <button class="btn ghost" id="copyLine" type="button">한 줄 복사</button>
+        </div>
+        <div class="acts" id="tActs" hidden><button class="btn ghost" id="wallJoin" type="button">좌석 벽에 내 아이디 걸기<i aria-hidden="true"></i></button></div>
       </div>
       <p class="err" id="err" role="status" hidden></p>
       <p class="live" id="live" hidden></p>
@@ -57,10 +57,18 @@
     <p class="sub">탑승권 화면에서 스스로 아이디를 건 탑승객만 여기 보여. 빼고 싶으면 <a href="/contact.html">문의</a>로 알려 줘.</p>
     <ol class="plates" id="plates"></ol>
   </section>
+
+  <footer class="pfoot">
+    <a href="start.html">처음으로</a>
+    <a href="/planets/">행성 도감</a>
+    <a href="/about.html">소개</a>
+    <a href="/contact.html">문의</a>
+    <a href="/privacy.html">개인정보</a>
+  </footer>
 </main>
 
 <script src="data.js?v=16"></script>
 <script src="dwk-track.js?v=2"></script>
-<script src="pass.js?v=2"></script>
+<script src="pass.js?v=3"></script>
 </body>
 </html>

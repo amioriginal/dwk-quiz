@@ -36,7 +36,7 @@ a { color: inherit; text-decoration: none; }
 /* 장면 색을 사진 쪽으로 — 밝은 만화 색을 눌러 검은 바탕과 한 덩어리로(SpaceX 장면은 어둡고 채도가 낮다) */
 .bg { filter: brightness(.72) saturate(.78) contrast(1.05); }
 .p-plaza .bg { object-position: 50% 62%; filter: brightness(.9) saturate(.9); } /* 영상은 이미 어두운 우주라 덜 누른다 · 착지한 캐릭터가 칸 가운데쯤 오게 */
-.p-game .bg { object-position: 50% 70%; filter: brightness(.55) saturate(.7) contrast(1.1); }
+.p-game .bg { object-position: 62% 38%; filter: brightness(.88) saturate(.98) contrast(1.05); }
 .p-pick { background: radial-gradient(90% 70% at 70% 20%, #0d1420 0%, #000 70%); }
 
 .cap { position: relative; display: grid; gap: 8px; max-width: 520px; }
@@ -224,5 +224,16 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
   .p-apply .bg { filter: brightness(.45) saturate(.85); object-position: 50% 30%; }
 }
 
-/* 11-29 탑승권 글 링크 — 폰에서 다른 글 링크(.txt)는 숨기지만 이것만은 남긴다(세 칸 한 화면 유지: 단추와 같은 줄) */
-@media (max-width: 899px) { .p-plaza .acts .txt.pass-link { display: inline-flex !important; min-height: 40px; } }
+/* 11-29 홈 정리 + 애드센스 푸터(4링크) + 탑승권 주 단추 */
+.foot { flex-direction: column; align-items: center; gap: 6px; padding: 22px 20px calc(32px + env(safe-area-inset-bottom)); }
+.foot-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; }
+.foot-policy a { color: var(--fg3); font-size: 12px; }
+.foot-policy a:hover { color: var(--fg2); }
+.foot-copy { margin-top: 6px; font-size: 11px; color: var(--fg3); }
+.txt.wait-link { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.game-sub { display: none; }
+@media (max-width: 899px) {
+  .p-apply .flow { display: none !important; }
+  .game-sub { display: block; }
+  .p-plaza .acts .txt.wait-link { display: inline-flex !important; min-height: 40px; }
+}

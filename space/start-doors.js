@@ -41,7 +41,7 @@
         for (const li of document.querySelectorAll('#flow li')) { const n = b[li.dataset.k]; if (typeof n === 'number' && n > 0) li.querySelector('em').textContent = `${nf0(n)}건`; }
         $('flow').classList.add('has-n');
       }
-      if (b.week > 0) $('applySub').textContent = `이번 주 ${nf0(b.week)}건 들어왔어. 뽑히면 진짜 영상이 되고, 영상에 네 아이디가 올라가.`;
+      if (b.week > 0) $('applySub').textContent = `이번 주 ${nf0(b.week)}건 들어왔어. 뽑히면 진짜 영상이 돼.`;
       const ST = { ok: '대기열', picked: '영상 만드는 중', made: '영상 나옴' };
       const list = (Array.isArray(b.list) ? b.list : []).slice(0, 3);
       if (list.length) {
@@ -74,7 +74,7 @@
       const seen = ls.get('gate_seen_vid', null);
       const fresh = seen !== v.id; // 처음 온 사람이거나, 지난번 이후 새 영상이 올라옴
       if (myName && !fresh) showBack(); // 다시 온 사람은 새 영상이 없을 때만 「다시 왔네」
-      else showLive('새 편', `${String(v.title || '').slice(0, 80)} — 지금 보러 가기`, v.url, true);
+      else showLive('새 편', String(v.title || '').slice(0, 60), v.url, true);
       ls.set('gate_seen_vid', v.id);
     });
   } else fallback();

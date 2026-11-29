@@ -6,10 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co wss://dwk-realtime.dwk-plaza.workers.dev https://dwk-feed.dwk-plaza.workers.dev https://cdn.jsdelivr.net ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><!-- 보안(2026-11-28): 정해 둔 곳에서만 스크립트·연결 · 근거 reports/돈워너노우_사이트보안_20261128/REPORT.md -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>1분 게임 · 돈워너노우</title>
+<title>행성 챌린지 · 돈워너노우</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="돈워너노우 영상 속 행성으로 하는 1분 게임 4개">
-<meta property="og:title" content="돈워너노우 1분 게임">
+<meta name="description" content="돈워너노우 영상 속 행성에서 직접 살아남는 행성 챌린지 4종">
+<meta property="og:title" content="돈워너노우 행성 챌린지">
 <meta property="og:image" content="img/og.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="style.css?v=4">
@@ -17,7 +17,7 @@
 <style>
   /* 게임 목록 — SpaceX 「다가오는 발사」처럼 가는 선으로 나눈 글자 목록. 장면은 위(폰) · 왼쪽(컴퓨터) 한 장 */
   .a-hero { min-height: 52svh; }
-  .a-hero .gx-bg { object-position: 50% 70%; }
+  .a-hero .gx-bg { object-position: 62% 38%; }
   .ticket { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--sans); letter-spacing: .06em; color: var(--fg2); padding: 6px 8px; border: 1px solid var(--line); border-radius: 2px; }
   .ticket .ic { width: 14px; height: 14px; }
   .a-list { padding: 4px 20px 48px; }
@@ -56,17 +56,17 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 <header class="gx-nav">
   <a class="gx-mark" href="start.html">돈워너노우</a>
-  <span class="gx-here">1분 게임</span>
+  <span class="gx-here">행성 챌린지</span>
   <nav class="gx-navr"><a href="start.html">입구</a><button class="gx-icon" id="snd" type="button"></button></nav>
 </header>
 <div class="a-wrap">
   <section class="gx-hero a-hero">
-    <img class="gx-bg" src="img/door/land.jpg" alt="" decoding="async">
+    <img class="gx-bg" src="img/door/challenge_3d.jpg" alt="" decoding="async">
     <div class="gx-cap">
       <div id="seat" hidden></div>
-      <p class="gx-eyebrow"><span>03</span>게임 4개</p>
-      <h1 class="gx-h1">1분 게임</h1>
-      <p class="gx-sub">영상 속 행성이 그대로 게임이 됐어. <b>누르면 바로 시작해.</b></p>
+      <p class="gx-eyebrow"><span>03</span>챌린지 4종</p>
+      <h1 class="gx-h1">행성 챌린지</h1>
+      <p class="gx-sub">영상 속 행성에서 직접 살아남아 봐. <b>누르면 바로 시작해.</b></p>
     </div>
   </section>
   <main class="a-list" id="app">
