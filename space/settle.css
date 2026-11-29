@@ -1,9 +1,10 @@
 /* settle.css — 「내 땅」 화면. 입구(start-doors.css)와 같은 SpaceX·NASA 실측 문법:
    검정 바탕 · 꽉 찬 장면 하나 · 글은 왼쪽 아래 · 제목 #f0f0fa · 단추 = 1px rgba(240,240,250,.35) 테 + rgba(0,0,0,.5) + 4px · 장식 0 */
+html { max-width: 100%; overflow-x: clip; }
 body.settle {
   --fg: #f0f0fa; --fg2: rgba(240, 240, 250, .72); --fg3: rgba(240, 240, 250, .5); --hair: rgba(240, 240, 250, .35);
   --sans: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
-  margin: 0; min-height: 100svh; background: #000; color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  margin: 0; min-height: 100svh; max-width: 100%; overflow-x: clip; background: #000; color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
 a { color: inherit; text-decoration: none; }
@@ -21,7 +22,7 @@ a { color: inherit; text-decoration: none; }
 .more { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 4px; }
 .more[hidden] { display: none; }
 
-.hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px calc(110px + env(safe-area-inset-bottom)); overflow: hidden;
+.hero { position: relative; width: 100%; max-width: 100%; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(76px + env(safe-area-inset-top)) 20px calc(110px + env(safe-area-inset-bottom)); overflow: hidden;
   background: radial-gradient(80% 50% at 50% 30%, #0e1724 0%, #000 70%); }
 .orb-wrap { position: absolute; left: 50%; top: calc(64px + 3svh); transform: translateX(-50%); width: min(70vw, 34svh); aspect-ratio: 1; } /* 행성은 제목 위 빈 자리에 — 글과 겹치지 않게 */
 .orb { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; box-shadow: 0 0 0 1px rgba(240, 240, 250, .1), 0 30px 80px rgba(0, 0, 0, .9);
@@ -29,7 +30,8 @@ a { color: inherit; text-decoration: none; }
 .orb.on { opacity: 1; transform: none; }
 .orb-wrap::after { content: ''; position: absolute; inset: -18%; border-radius: 50%; z-index: -1; background: radial-gradient(closest-side, rgba(240, 240, 250, .07), rgba(0, 0, 0, 0)); } /* 행성 둘레의 옅은 흰 무리 — 검은 바탕에서 윤곽이 보이게(11-28 푸른 빛 → 무채색) */
 
-.cap { position: relative; display: grid; gap: 10px; max-width: 560px; }
+.cap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 560px; min-width: 0; }
+.cap > * { min-width: 0; }
 .eyebrow { margin: 0; font: 600 12px/1 var(--sans); letter-spacing: .08em; color: var(--fg2); }
 .cap h1 { margin: 0; font: 700 30px/1.18 var(--sans); letter-spacing: -.02em; word-break: keep-all; }
 .seat { display: grid; gap: 4px; padding: 14px 0 4px; border-top: 1px solid rgba(240, 240, 250, .16); }

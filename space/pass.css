@@ -1,31 +1,33 @@
 /* pass.css — 「내 탑승권」(2026-11-29). settle.css(입구와 같은 SpaceX·NASA 문법) 위에 이 화면 것만 더한다.
    꽉 찬 장면 하나(이륙 영상 첫 장) · 글은 왼쪽 아래 · 단추 = 얇은 테 · 장식 0 · 화면 글자는 한국어. */
 body.pass .mark { display: inline-flex; align-items: center; gap: 8px; font: 800 14px/1 var(--sans); letter-spacing: .06em; white-space: nowrap; }
-body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: block; }
+body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: block; flex: none; }
 @media (max-width: 380px) { body.pass .mark { font-size: 12px; letter-spacing: .04em; } }
 
-.pass .hero { justify-content: flex-end; padding-bottom: calc(48px + env(safe-area-inset-bottom)); background: #000; }
+.pass .hero { justify-content: flex-end; padding: calc(76px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom)); background: #000; width: 100%; max-width: 100%; }
 .pass .hero > .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.42); }
 .pass .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .78) 85%); pointer-events: none; }
-.pass .hero .cap { z-index: 1; width: 100%; }
+.pass .hero .cap { z-index: 1; width: 100%; max-width: 560px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 
-.src { display: flex; gap: 22px; margin-top: 4px; }
+.src { display: flex; flex-wrap: wrap; gap: 18px 22px; margin-top: 4px; min-width: 0; }
 .src button { min-height: 40px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
   font: 600 14px/1 var(--sans); color: var(--fg3); letter-spacing: .02em; }
 .src button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
-.find { display: flex; gap: 8px; margin-top: 6px; }
-.find .id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 4px; background: rgba(0, 0, 0, .5); }
-.find .id span { color: var(--fg3); font: 500 16px/1 var(--sans); }
-.find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 16px/1 var(--sans); } /* 16px = 아이폰이 확대하지 않는 크기 */
+
+.find { display: flex; gap: 8px; margin-top: 6px; width: 100%; max-width: 100%; min-width: 0; }
+.find .id { flex: 1 1 0; width: 0; min-width: 0; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 4px; background: rgba(0, 0, 0, .5); }
+.find .id span { flex: none; color: var(--fg3); font: 500 16px/1 var(--sans); }
+.find input { flex: 1 1 0; width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 16px/1 var(--sans); -webkit-appearance: none; appearance: none; } /* 16px = 아이폰이 확대하지 않는 크기 · size=1과 함께 iOS WebKit 가로 넘침 차단 */
 .find input::placeholder { color: var(--fg3); }
 .find .id:focus-within { border-color: var(--fg); }
-.find .btn { flex: none; }
+.find .btn { flex: 0 0 auto; white-space: nowrap; padding: 0 16px; gap: 8px; }
 
-.ticket { display: grid; gap: 6px; padding: 16px 0 2px; margin-top: 6px; border-top: 1px solid rgba(240, 240, 250, .16); }
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 0 2px; margin-top: 6px; border-top: 1px solid rgba(240, 240, 250, .16); width: 100%; min-width: 0; }
 .ticket[hidden] { display: none; }
-.ticket small { font: 600 11px/1 var(--sans); letter-spacing: .08em; color: var(--fg3); }
-.ticket b { font: 700 44px/1 var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums; word-break: keep-all; }
-.ticket b.word { font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
+.ticket > * { min-width: 0; overflow-wrap: anywhere; }
+.ticket small { font: 600 11px/1.3 var(--sans); letter-spacing: .06em; color: var(--fg3); }
+.ticket b { font: 700 clamp(30px, 10vw, 44px)/1.05 var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.ticket b.word { font-size: clamp(22px, 6.5vw, 28px); line-height: 1.2; letter-spacing: -.01em; }
 .ticket span { font: 500 15px/1.4 var(--sans); color: var(--fg); }
 .ticket span:empty { display: none; }
 .ticket .bag { margin: 2px 0 0; font: 500 15px/1.45 var(--sans); color: var(--fg2); word-break: break-all; }
@@ -36,23 +38,30 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .ticket .btn.ghost:hover { color: #000; }
 .ticket .btn.done { opacity: .6; pointer-events: none; }
 
-.pass .live { margin: 10px 0 0; font: 500 13px/1.5 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; }
+.pass .live { margin: 10px 0 0; font: 500 13px/1.5 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; word-break: keep-all; }
 .pass .live b { color: var(--fg2); font-weight: 600; }
 .pass .live[hidden] { display: none; }
 
-.wall { padding: 40px 20px 32px; max-width: 600px; }
+.wall { width: 100%; max-width: 600px; padding: 40px 20px 32px; }
 .wall h2 { margin: 0 0 8px; font: 700 22px/1.2 var(--sans); letter-spacing: -.01em; }
 .wall .sub a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--fg3); }
 .plates { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid rgba(240, 240, 250, .12); }
-.plates li { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(240, 240, 250, .12); font: 500 15px/1.3 var(--sans); }
-.plates li b { flex: none; width: 92px; font: 600 14px/1 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.plates li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plates li { display: flex; align-items: baseline; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(240, 240, 250, .12); font: 500 15px/1.3 var(--sans); min-width: 0; }
+.plates li b { flex: none; width: 88px; font: 600 14px/1 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.plates li span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plates li.empty { color: var(--fg3); }
 
-.pfoot { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); max-width: 600px;
-  border-top: 1px solid rgba(240, 240, 250, .1); font: 500 12px/1 var(--sans); color: var(--fg3); }
-.pfoot a { display: inline-flex; align-items: center; min-height: 36px; color: var(--fg3); }
+.pfoot { display: flex; flex-wrap: wrap; gap: 4px 16px; width: 100%; max-width: 600px; padding: 18px 20px calc(36px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(240, 240, 250, .1); font: 500 11px/1 var(--sans); color: rgba(240, 240, 250, .42); }
+.pfoot a { display: inline-flex; align-items: center; min-height: 34px; color: rgba(240, 240, 250, .42); }
 .pfoot a:hover { color: var(--fg2); }
+
+@media (max-width: 360px) {
+  .pass .hero { padding-left: 16px; padding-right: 16px; }
+  .find .id { padding: 0 10px; }
+  .find .btn { padding: 0 13px; font-size: 13px; gap: 6px; }
+  .wall, .pfoot { padding-left: 16px; padding-right: 16px; }
+}
 
 @media (min-width: 900px) {
   .pass .hero { padding-left: 64px; padding-bottom: 64px; }
