@@ -57,6 +57,8 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .pfoot a:hover { color: var(--fg2); }
 
 @media (max-width: 360px) {
+  body.pass .nav { padding-left: 16px; padding-right: 16px; gap: 8px; }
+  body.pass .here { display: none; }
   .pass .hero { padding-left: 16px; padding-right: 16px; }
   .find .id { padding: 0 10px; }
   .find .btn { padding: 0 13px; font-size: 13px; gap: 6px; }

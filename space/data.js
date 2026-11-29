@@ -117,7 +117,7 @@ window.DWK = {
     //   invite: 초대 링크 world.html?boss=<초대말> 의 초대말(여러 개 가능 · 바꾸면 옛 링크는 새 기기에서 안 열린다 · 이미 들어온 기기는 유지)
     //   keyword: 인스타 댓글에 남기라고 안내할 말 · applied: 영상에 실제 반영한 피드백만 { ep:'7편', who:'@아이디', what:'반영 내용' }
     boss: { invite: ['일해'], keyword: '일해', handle: '@dontwannaknow.kr', applied: [] },
-    providers: [],   // 켜 둔 소셜 로그인만: 'google' · 'kakao' (Google Cloud OAuth·Kakao Developers 등록 뒤 넣는다)
+    providers: ['kakao', 'google'],   // 켜 둔 소셜 로그인: 카카오(1순위 · 인앱 허용) · 구글(2순위) (2026-11-29 실측 연동 완료)
     // 명예의 전당 — 서버가 센 실제 값만 넣는다. 비어 있으면 시상대에 「견본」 주민이 서고 견본이라고 쓰여 있다.
     hall: { week: null, hearts: [], games: [] }, // hearts: [{ code, ig, likes }] · games: [{ game, code, ig, score }]
     // 주간 보상 — 대표가 금액·방식을 정하고 법 확인을 마친 뒤에만 채운다(그 전엔 「준비 중」으로만 보인다)
@@ -135,7 +135,7 @@ window.DWK = {
   //   openAt: 이 인원이 타면 우주선 광장이 열린다(대표 「1만 명에 먼저 열기」) · seats: 좌석 수 = 다 타면 출발(대표 「100,000명으로」)
   //   wall: 좌석 벽 기본값 = 1번 우리 배만. 실제 탑승객 아이디는 탑승권 화면(pass.html)에서 스스로 건 사람만 서버(ship_wall)에서 읽는다 — 동의 없이 남의 아이디를 이 파일에 넣지 않는다(11-29 · 견본 sample_ 5개 뺌).
   ship: {
-    boarded: 6820, asOf: '11-29 14시', sources: { instagram: 3700, youtube: 3120 }, seats: 100000, openAt: 30000, // openAt 11-28 대표 「팔로우 3만되면 열거니까 접속 안되게」(구 10000 = 「1만 명에 먼저 열기」 대체됨)
+    boarded: 6973, asOf: '11-29 16시', sources: { instagram: 3813, youtube: 3160 }, seats: 100000, openAt: 30000, // openAt 11-28 대표 「팔로우 3만되면 열거니까 접속 안되게」(구 10000 = 「1만 명에 먼저 열기」 대체됨)
     wall: [
       { no: 1, id: 'dontwannaknow.kr' },
     ],

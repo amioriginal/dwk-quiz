@@ -42,8 +42,7 @@
   .ov { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at 50% 45%, rgba(6,10,20,.55), rgba(3,5,10,.88)); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); transition:opacity .28s; }
   .ov.hidden { opacity:0; pointer-events:none; }
   .card { width:100%; max-width:360px; padding:28px 24px; border:1px solid var(--line); border-radius:10px; background:rgba(8,11,20,.88); text-align:left; display:grid; gap:14px; }
-  .ey { margin:0; display:flex; align-items:center; gap:8px; font:600 11px/1 var(--sans); letter-spacing:.1em; color:var(--cyan); }
-  .ey::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .ey { margin:0; font:600 11px/1 var(--sans); letter-spacing:.08em; color:var(--fg3); }
   .card h1 { margin:0; font:800 30px/1.15 var(--sans); letter-spacing:-.02em; }
   .card p { margin:0; font:400 14px/1.55 var(--sans); color:var(--fg2); word-break:keep-all; }
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px 0; border-top:1px solid rgba(240,240,250,.12); border-bottom:1px solid rgba(240,240,250,.12); }
@@ -76,9 +75,9 @@
 
 <div class="ov" id="startOv">
   <div class="card">
-    <p class="ey">02 · 3D HYPER WARP</p>
+    <p class="ey">행성 챌린지 · 02</p>
     <h1>워프 질주</h1>
-    <p>소행성대를 뚫고 끝없이 가속하세요. 장애물 옆을 <b>아슬아슬하게 스치면 NEAR MISS 보너스</b>, 시안 코어를 먹으면 워프 가속이 붙습니다.</p>
+    <p>소행성대를 뚫고 끝없이 가속해. 장애물 옆을 <b>아슬아슬하게 스치면 보너스</b>, 파란 코어를 먹으면 가속이 붙어.</p>
     <div class="stats">
       <div><small>내 최고 점수</small><b id="bestStart">0</b></div>
       <div><small>조작</small><b>좌우 드래그 · A/D</b></div>
@@ -89,14 +88,15 @@
 
 <div class="ov hidden" id="endOv">
   <div class="card">
-    <p class="ey">WARP TERMINATED</p>
+    <p class="ey">질주 결과</p>
     <h1 id="endTitle">선체 충돌</h1>
-    <p id="endSub">소행성을 아슬아슬하게 스쳐 점수를 더 끌어올려 보세요.</p>
+    <p id="endSub">소행성을 아슬아슬하게 스쳐 점수를 더 끌어올려 봐.</p>
     <div class="stats">
       <div><small>이번 점수</small><b id="endScore">0</b></div>
       <div><small>최고 기록</small><b id="endBest">0</b></div>
     </div>
     <button class="btn" id="retryBtn" type="button">다시 질주하기 →</button>
+    <button class="btn ghost" type="button" data-dwk-login-nudge="최고 점수 저장하기" hidden>기록 저장하기</button>
     <div class="row-btn">
       <a class="btn ghost" href="orbit.html">궤도 착륙 해보기</a>
       <a class="btn ghost" href="pass.html">내 탑승권</a>
@@ -104,8 +104,9 @@
   </div>
 </div>
 
-<script src="data.js?v=16"></script>
+<script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=2"></script>
+<script src="dwk-account.js?v=4"></script>
 <script type="module">
 import * as THREE from 'three';
 

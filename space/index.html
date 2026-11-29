@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <!-- 11-28 대표 「영상 속 행성고르기 … 내부는 디자인이랑 디테일 디벨롭 안해놓은거야?」 → 입구(start.html)와 같은 SpaceX·NASA 문법.
      예전 종이 옷(style.css·paper.css · 1분 게임과 공용)은 이 화면에서만 빼고 pick.css 하나로. 되돌리기: reports/돈워너노우_사이트입구_20261128/이전판/내부_행성고르기_전/ -->
-<link rel="stylesheet" href="pick.css?v=5">
+<link rel="stylesheet" href="pick.css?v=6">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
@@ -25,8 +25,11 @@
 </head>
 <body class="pick">
 <header class="nav">
-  <a class="mark" href="start.html" aria-label="돈워너노우 처음 화면으로"><span class="mark-back" aria-hidden="true"></span>돈워너노우</a>
-  <span class="passport" title="행성을 고르면 여권에 도장이 찍혀"><span id="passportMini">도장 0</span></span>
+  <a class="mark" href="start.html" aria-label="DON'T WANNA KNOW 처음 화면으로"><img src="img/profile.jpg" alt="" width="24" height="24">DON'T WANNA KNOW</a>
+  <div class="nav-right">
+    <span class="passport" title="행성을 고르면 여권에 도장이 찍혀"><span id="passportMini">도장 0</span></span>
+    <button type="button" class="nav-acct" data-dwk-account hidden>기록 저장</button>
+  </div>
 </header>
 
 <main id="app">
@@ -215,13 +218,13 @@
   <a href="#pick" data-tab="pick" data-ic="planet"><span>고르기</span></a>
   <a href="#dex" data-tab="dex" data-ic="book"><span>도감</span></a>
   <a href="#submit" data-tab="submit" data-ic="pen"><span>신청</span></a>
-  <a href="#me" data-tab="me" data-ic="user"><span>캐릭터</span></a>
   <a href="#more" data-tab="more" data-ic="star"><span>더보기</span></a>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="data.js?v=15"></script>
+<script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=2"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
+<script src="dwk-account.js?v=4"></script>
 <script src="icons.js?v=1"></script>
 <script src="app.js?v=14"></script>
 <script src="dwk-core.js?v=5"></script>

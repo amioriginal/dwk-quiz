@@ -77,6 +77,7 @@
       tClass.textContent = cls;
       tNote.textContent = `${list ? list + ' ' : ''}탑승 명단 기준이야.`;
       cardInfo = { label: `@${r.id}`, seat: no, cls, bag: r.bag || '', srcLabel: '인스타그램' };
+      try { window.DWKAccount && window.DWKAccount.savePass({ ig: r.id, seat: r.seat }); } catch (e) {}
       tShare.hidden = false;
       if (r.seat > 1) { setWall(r.on_wall); tActs.hidden = false; }
     } else {
@@ -104,6 +105,7 @@
     tClass.textContent = cls;
     tNote.textContent = `${at ? at + ' ' : ''}유튜브 공개 구독 명단 기준이야(10분마다 자동 갱신).`;
     cardInfo = { label, seat: no, cls, bag: '', srcLabel: '유튜브' };
+    try { window.DWKAccount && window.DWKAccount.savePass({ yt: r.handle || r.title || q, seat: r.seat }); } catch (e) {}
     tShare.hidden = false;
     if (r.wall_ok) { setWall(r.on_wall); tActs.hidden = false; }
   };

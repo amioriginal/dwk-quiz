@@ -128,9 +128,12 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
 @media (max-width: 360px) { .panel h2 { font-size: 25px; } .orbs { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .bg, .panel, .orbs img, .btn { transition: none; } }
 
-/* 채널 바로가기 — 머리 줄 오른쪽, 작게(11-28 대표 「조그만하게」) · 테·빛 없이 아이콘만 */
-.sns { display: flex; align-items: center; gap: 2px; margin-right: -8px; }
-.sns a { display: grid; place-items: center; width: 32px; height: 32px; color: var(--fg2); transition: color .2s; }
+/* 채널 바로가기 + 우측 로그인 버튼 */
+.nav-end { display: flex; align-items: center; gap: 6px; flex: none; }
+.sns { display: flex; align-items: center; gap: 0; margin-right: 0; }
+.sns a { display: grid; place-items: center; width: 28px; height: 28px; color: var(--fg2); transition: color .2s; }
+@media (max-width: 410px) { .nav { padding-left: 14px; padding-right: 14px; } .mark { font-size: 12.5px; letter-spacing: .04em; gap: 7px; } .mark img { width: 22px; height: 22px; } .sns a { width: 24px; } .sns svg { width: 14px; height: 14px; } }
+@media (max-width: 350px) { .sns { display: none; } }
 .sns a:hover, .sns a:focus-visible { color: var(--fg); }
 .sns svg { width: 16px; height: 16px; display: block; }
 
