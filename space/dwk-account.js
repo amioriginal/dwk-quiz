@@ -153,6 +153,41 @@
     return cachedProfile();
   }
 
+  function kstWeekKey(ts = Date.now()) {
+    const kst = new Date(ts + 9 * 3600 * 1000);
+    const day = kst.getUTCDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    kst.setUTCDate(kst.getUTCDate() + diff);
+    return kst.toISOString().slice(0, 10);
+  }
+
+  function localWeekScores() {
+    const wk = kstWeekKey();
+    if (ls.get('dwk_week_key') !== wk) {
+      ls.set('dwk_week_key', wk);
+      ls.set('dwk_week_orbit', '0');
+      ls.set('dwk_week_warp', '0');
+    }
+    return {
+      week_key: wk,
+      orbit: Math.min(999999, Math.max(0, Number(ls.get('dwk_week_orbit') || 0) || 0)),
+      warp: Math.min(999999, Math.max(0, Number(ls.get('dwk_week_warp') || 0) || 0)),
+    };
+  }
+
+  function recordScore(game, score) {
+    const sc = Math.min(999999, Math.max(0, Math.floor(Number(score) || 0)));
+    const keyAll = game === 'warp' ? 'dwk_best_warp' : 'dwk_best_orbit';
+    const keyWk = game === 'warp' ? 'dwk_week_warp' : 'dwk_week_orbit';
+    const prevAll = Number(ls.get(keyAll) || 0) || 0;
+    if (sc > prevAll) ls.set(keyAll, String(sc));
+    const lw = localWeekScores();
+    const prevWk = game === 'warp' ? lw.warp : lw.orbit;
+    if (sc > prevWk) ls.set(keyWk, String(sc));
+    if (linkedProv()) return sync('game').catch(() => ({ ok: false }));
+    return Promise.resolve({ ok: true, local: true });
+  }
+
   async function saveProfile({ nickname, ig_handle, ig_public }) {
     const nk = cleanNickname(nickname);
     if (!nk.ok) return { ok: false, msg: nk.msg };
@@ -169,9 +204,16 @@
       const { data: { session } } = await c.auth.getSession();
       if (!session || session.user.is_anonymous) return { ok: false, msg: '먼저 로그인해 줘.' };
       const uid = session.user.id;
-      const { data: prev } = await c.from('user_profiles').select('best_orbit,best_warp,display_name').eq('uid', uid).maybeSingle();
+      const { data: prev } = await c.from('user_profiles')
+        .select('best_orbit,best_warp,week_key,week_orbit,week_warp,display_name')
+        .eq('uid', uid)
+        .maybeSingle();
       const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
       const locWarp = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
+      const lw = localWeekScores();
+      const sameWeek = !!(prev && prev.week_key === lw.week_key);
+      const wkOrbit = Math.max(lw.orbit, sameWeek ? (Number(prev.week_orbit) || 0) : 0);
+      const wkWarp = Math.max(lw.warp, sameWeek ? (Number(prev.week_warp) || 0) : 0);
       const payload = {
         uid,
         provider: linkedProvKey() || 'unknown',
@@ -181,6 +223,9 @@
         ig_public: pub,
         best_orbit: Math.max(locOrbit, Number((prev && prev.best_orbit) || 0) || 0),
         best_warp: Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0),
+        week_key: lw.week_key,
+        week_orbit: wkOrbit,
+        week_warp: wkWarp,
         age_14_ok: true,
         last_seen_at: new Date().toISOString(),
       };
@@ -204,7 +249,7 @@
     try {
       const uid = session.user.id;
       const { data: prev } = await c.from('user_profiles')
-        .select('best_orbit,best_warp,display_name,nickname,ig_handle,ig_public')
+        .select('best_orbit,best_warp,week_key,week_orbit,week_warp,display_name,nickname,ig_handle,ig_public,seat_no')
         .eq('uid', uid)
         .maybeSingle();
       const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
@@ -213,12 +258,21 @@
       const bestWarp = Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0);
       if (bestOrbit > locOrbit) ls.set('dwk_best_orbit', String(bestOrbit));
       if (bestWarp > locWarp) ls.set('dwk_best_warp', String(bestWarp));
+      const lw = localWeekScores();
+      const sameWeek = !!(prev && prev.week_key === lw.week_key);
+      const wkOrbit = Math.max(lw.orbit, sameWeek ? (Number(prev.week_orbit) || 0) : 0);
+      const wkWarp = Math.max(lw.warp, sameWeek ? (Number(prev.week_warp) || 0) : 0);
+      if (wkOrbit > lw.orbit) ls.set('dwk_week_orbit', String(wkOrbit));
+      if (wkWarp > lw.warp) ls.set('dwk_week_warp', String(wkWarp));
       const payload = {
         uid,
         provider: linkedProvKey() || 'unknown',
         display_name: safeDisplayName(session.user) || (prev && prev.display_name) || null,
         best_orbit: bestOrbit,
         best_warp: bestWarp,
+        week_key: lw.week_key,
+        week_orbit: wkOrbit,
+        week_warp: wkWarp,
         age_14_ok: true,
         last_seen_at: new Date().toISOString(),
       };
@@ -268,6 +322,21 @@
       return await r.json();
     } catch (e) {
       return { top: [], me: null };
+    }
+  }
+
+  async function fetchStartStats() {
+    try {
+      const r = await fetch(`${cfg.url}/rest/v1/rpc/start_live_stats`, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, 'content-type': 'application/json' },
+        body: '{}',
+        cache: 'no-store',
+      });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
     }
   }
 
@@ -434,9 +503,10 @@
     f && f.focus();
   }
 
-  function open(msg, reason) {
+  function open(msg, reason, opts) {
     const err = el('p', { class: 'err', role: 'alert' }, msg || '');
     const who = linkedProv() || (PREVIEW_PROFILE ? '카카오' : null);
+    const onboarding = !!(opts && opts.onboarding);
     if (who) {
       const last = Number(ls.get('dwk_acct_sync') || 0);
       const prof = cachedProfile();
@@ -473,6 +543,7 @@
             err.classList.add('ok');
             err.textContent = '프로필을 저장했어. 랭킹에 바로 반영돼.';
             toast('랭킹 프로필 저장 완료');
+            if (onboarding) setTimeout(close, 700);
           } else {
             err.textContent = r.msg || '저장에 실패했어.';
           }
@@ -480,9 +551,11 @@
       }, '프로필 저장');
 
       sheet(
-        el('p', { class: 'dwa-ey' }, 'ACCOUNT · CONNECTED'),
-        el('h2', {}, `${who} 계정 연결됨`),
-        el('p', {}, '랭킹에 보일 닉네임과 인스타 아이디(선택)를 정할 수 있어. 안 적으면 기존처럼 일부 가려서 표시돼.'),
+        el('p', { class: 'dwa-ey' }, onboarding ? 'ACCOUNT · WELCOME' : 'ACCOUNT · CONNECTED'),
+        el('h2', {}, onboarding ? '랭킹에 보일 닉네임을 정할래?' : `${who} 계정 연결됨`),
+        el('p', {}, onboarding
+          ? '10초면 돼. 비워 두면 일부 가려서 표시되고, 나중에 언제든 바꿀 수 있어.'
+          : '랭킹에 보일 닉네임과 인스타 아이디(선택)를 정할 수 있어. 안 적으면 기존처럼 일부 가려서 표시돼.'),
         el('div', { class: 'dwa-form' },
           el('div', { class: 'dwa-fld' },
             el('span', { class: 'lbl' }, '랭킹 닉네임', el('em', {}, '선택 · 최대 16자')),
@@ -492,13 +565,13 @@
           el('div', { class: 'dwa-fld' },
             el('span', { class: 'lbl' }, '인스타그램 연동', el('em', {}, '선택 · 원할 때만')),
             el('div', { class: 'dwa-igbox' }, el('b', {}, '@'), igIn),
-            el('label', { class: 'dwa-chk' }, igPub, el('span', {}, '랭킹에 @인스타 아이디·링크 공개하기')),
+            el('label', { class: 'dwa-chk' }, igPub, el('span', {}, '랭킹에 @인스타 아이디 공개하기')),
             el('p', { class: 'dwa-hint' }, '아이디를 지우거나 체크를 풀고 저장하면 바로 비공개로 바뀌어.')
           )
         ),
         err,
         saveBtn,
-        el('div', { class: 'dwa-row2' },
+        onboarding ? null : el('div', { class: 'dwa-row2' },
           el('button', { class: 'b ghost', type: 'button', onclick: async (e) => {
             err.classList.remove('ok');
             e.target.disabled = true; err.textContent = '저장하는 중…';
@@ -512,8 +585,8 @@
             ls.set('dwk_acct_sync', '0'); ls.set('dwk_acct_profile', ''); close(); toast('이 기기에서 로그아웃했어'); refresh();
           } }, '로그아웃')
         ),
-        el('button', { class: 'b ghost', type: 'button', onclick: close }, '닫기'),
-        last ? el('small', { style: 'margin-top:4px;text-align:center' }, '마지막 동기화 · ' + new Date(last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : null
+        el('button', { class: 'b ghost', type: 'button', onclick: close }, onboarding ? '나중에 정할게' : '닫기'),
+        (!onboarding && last) ? el('small', { style: 'margin-top:4px;text-align:center' }, '마지막 동기화 · ' + new Date(last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : null
       );
 
       // 최신 서버 프로필 비동기 채우기 (입력 전일 때만 반영)
@@ -633,6 +706,14 @@
     const r = await sync(mode || 'return').catch(() => ({ ok: false }));
     refresh();
     toast(r.ok ? (r.got ? `이전 기록 ${r.got}개를 불러왔어` : '로그인 완료 · 이제 기록이 자동 저장돼') : '로그인은 됐지만 저장에 실패했어. 다시 동기화해 줘.');
+    if (r.ok) {
+      const prof = await getProfile().catch(() => cachedProfile());
+      if (!prof.nickname && ls.get('dwk_acct_onboarded') !== '1') {
+        ls.set('dwk_acct_onboarded', '1');
+        setTimeout(() => open('', '', { onboarding: true }), 450);
+        return true;
+      }
+    }
     if (r.got) setTimeout(() => location.reload(), 900);
     return true;
   }
@@ -652,7 +733,10 @@
     sync,
     getProfile,
     saveProfile,
+    recordScore,
+    kstWeekKey,
     fetchLeaderboard,
+    fetchStartStats,
     isLinked: () => !!(linkedProv() || PREVIEW_PROFILE),
     user: () => saved(),
     savePass: (info) => {
@@ -664,7 +748,7 @@
         sync('pass', extra).catch(() => {});
       }
     },
-    _t: { collect, mergeIn, cleanNickname, cleanIgHandle },
+    _t: { collect, mergeIn, cleanNickname, cleanIgHandle, kstWeekKey },
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

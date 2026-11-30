@@ -41,7 +41,7 @@
         for (const li of document.querySelectorAll('#flow li')) { const n = b[li.dataset.k]; if (typeof n === 'number' && n > 0) li.querySelector('em').textContent = `${nf0(n)}건`; }
         $('flow').classList.add('has-n');
       }
-      if (b.week > 0) $('applySub').textContent = `이번 주 ${nf0(b.week)}건 들어왔어. 뽑히면 진짜 영상이 돼.`;
+      if (b.week > 0 && !$('applySub').dataset.liveSet) $('applySub').textContent = `이번 주 ${nf0(b.week)}건 들어왔어. 뽑히면 진짜 영상이 돼.`;
       const ST = { ok: '대기열', picked: '영상 만드는 중', made: '영상 나옴' };
       const list = (Array.isArray(b.list) ? b.list : []).slice(0, 3);
       if (list.length) {
@@ -79,9 +79,30 @@
     });
   } else fallback();
 
-  // ── 03 내 기록(이 기기 — 3D 행성 챌린지 2종) ──
+  // ── 03 내 기록(이 기기 — 3D 행성 챌린지 2종) + 라이브 1위·신청 집계(start_live_stats) ──
   const bo = +localStorage.getItem('dwk_best_orbit') || 0; if (bo > 0 && $('bestOrbit')) $('bestOrbit').textContent = `내 최고 ${bo.toLocaleString('ko-KR')}점`;
   const bw = +localStorage.getItem('dwk_best_warp') || 0; if (bw > 0 && $('bestWarp')) $('bestWarp').textContent = `내 최고 ${bw.toLocaleString('ko-KR')}점`;
+  if (B.url && B.anonKey) {
+    getJSON(`${B.url}/rest/v1/rpc/start_live_stats`, {
+      method: 'POST',
+      headers: { apikey: B.anonKey, Authorization: `Bearer ${B.anonKey}`, 'content-type': 'application/json' },
+      body: '{}',
+      cache: 'no-store',
+    }).then((st) => {
+      if (!st || typeof st !== 'object') return;
+      const nf0 = (x) => Math.round(+x || 0).toLocaleString('ko-KR');
+      if (st.top1_total > 0 && st.top1_name && $('gameSub')) {
+        const tag = st.top1_is_weekly ? '이번 주 1위' : '역대 1위';
+        $('gameSub').textContent = `${tag} ${st.top1_name} · ${nf0(st.top1_total)}점`;
+      }
+      if (st.apps_count > 0 && $('applySub')) {
+        $('applySub').dataset.liveSet = '1';
+        $('applySub').textContent = st.votes_count > 0
+          ? `누적 신청 ${nf0(st.apps_count)}건 · 실시간 투표 중`
+          : `누적 신청 ${nf0(st.apps_count)}건 · 뽑히면 진짜 영상이 돼.`;
+      }
+    });
+  }
 
   // ── 02 탑승: 대기장 이륙 영상(11-28 대표 「우주선 이륙하는 영상으로 좀 간지나게」) — 칸이 보이면 재생, 반복 ──
   const vid = $('plazaVid');
