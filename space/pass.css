@@ -32,6 +32,14 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .ticket span:empty { display: none; }
 .ticket .bag { margin: 2px 0 0; font: 500 15px/1.45 var(--sans); color: var(--fg2); word-break: break-all; }
 .ticket .bag[hidden] { display: none; }
+/* 12-01 예정 좌석 — 확정처럼 보이지 않게: 번호는 흐리게, 꼬리표는 시안, 아래 칸은 작게 */
+.ticket.pending b { color: var(--fg3); }
+.ticket.pending span { color: #69e4ff; font-size: 13px; letter-spacing: .02em; }
+.ticket .pmeta { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid rgba(240, 240, 250, .12); }
+.ticket .pmeta[hidden] { display: none; }
+.ticket .pmeta li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(240, 240, 250, .08); font: 500 13px/1.45 var(--sans); min-width: 0; }
+.ticket .pmeta li b { flex: none; width: 96px; font: 600 12px/1.45 var(--sans); color: var(--fg3); letter-spacing: 0; }
+.ticket .pmeta li span { flex: 1 1 0; min-width: 0; color: var(--fg2); font-size: 13px; overflow-wrap: anywhere; word-break: keep-all; }
 .ticket .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ticket .acts[hidden] { display: none; }
 .ticket .btn.ghost { border-color: rgba(240, 240, 250, .24); color: var(--fg2); }

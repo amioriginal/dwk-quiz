@@ -4,7 +4,9 @@
    ship_wall_join(아이디) = 명단에 자리가 있는 아이디만 벽에 건다
    ship_pass_yt(채널 이름·@핸들·주소) · ship_wall_join_yt(채널 id) = 유튜브 공개 구독자판(11-29 대표 「유튜브는?? 구독자는??」)
    ship_stats(id=1)   = 지금 탑승 인원(탑승집계.py --push 가 30분마다 공식 API 값으로 씀)
-   서버가 안 되면 숫자·좌석을 지어내지 않고 「못 불러왔어」라고 쓴다(IMM-1). */
+   서버가 안 되면 숫자·좌석을 지어내지 않고 「못 불러왔어」라고 쓴다(IMM-1).
+   2026-12-01 「예정 좌석」(대표 결정): 좌석이 아직 없는 사람에게 ship_pass 가 주는 pred_seat(지금 인스타 팔로워 수 기준 · 서버 계산)를
+     「예정 · 아직 확정 전」으로만 보여 준다. 팔로워 명단 반영 때 실제 번호가 새겨지면 「확정」. 저장·공유 단추는 확정 좌석에만. */
 (function () {
   'use strict';
   const D = window.DWK || {};
@@ -52,7 +54,7 @@
   $('srcYt').addEventListener('click', () => mode !== 'yt' && setMode('yt'));
 
   // ── 탑승권 ──
-  const ticket = $('ticket'), tSeat = $('tSeat'), tClass = $('tClass'), tBag = $('tBag'), tNote = $('tNote'), tShare = $('tShare'), tActs = $('tActs'), wallBtn = $('wallJoin'), saveBtn = $('saveCard'), copyBtn = $('copyLine');
+  const ticket = $('ticket'), tSeat = $('tSeat'), tClass = $('tClass'), tBag = $('tBag'), tNote = $('tNote'), tMeta = $('tMeta'), tShare = $('tShare'), tActs = $('tActs'), wallBtn = $('wallJoin'), saveBtn = $('saveCard'), copyBtn = $('copyLine');
   let cur = null; // { src: 'ig'|'yt', key: 아이디|채널 id }
   let cardInfo = null; // { label, seat, cls, bag, srcLabel }
   const setWall = (on) => {
@@ -60,35 +62,53 @@
     wallBtn.firstChild.textContent = on ? '좌석 벽에 걸려 있어' : '좌석 벽에 내 아이디 걸기';
   };
   const resetShareBtns = () => { copyBtn.textContent = '한 줄 복사'; };
-  const render = (r, id) => {
+  // 한국 시각 「12월 1일 3시」(서버 시각은 UTC)
+  const whenKo = (iso) => { const d = new Date(iso); if (!iso || isNaN(d)) return ''; const k = new Date(d.getTime() + 9 * 3600e3); return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일 ${k.getUTCHours()}시`; };
+  const metaLi = (k, v) => { const e = document.createElement('li'); const b = document.createElement('b'); b.textContent = k; const s = document.createElement('span'); s.textContent = v; e.append(b, s); return e; };
+  const clearTicket = () => {
     ticket.hidden = false; showErr(''); resetShareBtns();
+    ticket.classList.remove('pending'); tSeat.classList.remove('word'); tBag.hidden = true; tShare.hidden = true; tActs.hidden = true; tMeta.hidden = true; tMeta.replaceChildren(); cardInfo = null;
+  };
+  const render = (r, id) => {
+    clearTicket();
     const list = md(r.list_as_of);
-    tSeat.classList.remove('word'); tBag.hidden = true; tShare.hidden = true; tActs.hidden = true; cardInfo = null;
+    const lastAt = r.list_at ? `${whenKo(r.list_at)}까지 팔로우한 사람` : (list ? `${list} 명단` : '');
     if (r.bag) { tBag.textContent = `챙긴 짐 · ${r.bag}`; tBag.hidden = false; }
-    if (!r.found) {
-      $('tLabel').textContent = `@${id}`;
-      tSeat.textContent = '명단 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
-      tNote.textContent = `${list ? list + ' ' : ''}탑승 명단 기준이야. 그 뒤에 팔로우했다면 다음 명단 반영 때 팔로우한 순서대로 좌석 번호가 새겨져. 아이디 철자도 한 번 확인해 줘.`;
-    } else if (r.seat) {
-      $('tLabel').textContent = `@${r.id} · 좌석 번호`;
+    if (r.found && r.seat) {
+      $('tLabel').textContent = `@${r.id} · 확정 좌석`;
       const no = seatNo(r.seat);
       const cls = [r.seat === 1 ? '우리 배' : (r.first ? '퍼스트클래스' : '일반석'), r.followed_on && `${md(r.followed_on)} 탑승`].filter(Boolean).join(' · ');
       tSeat.textContent = no;
-      tClass.textContent = cls;
-      tNote.textContent = `${list ? list + ' ' : ''}탑승 명단 기준이야.`;
+      tClass.textContent = r.seat === 1 ? cls : `확정 · ${cls}`;
+      tNote.textContent = r.seat === 1 ? '돈워너노우호 그 자체야.' : `${r.list_at ? whenKo(r.list_at) + '까지' : (list ? list + ' 명단' : '')} 팔로우한 순서대로 새긴 번호야. 한 번 새긴 번호는 안 바뀌어.`;
       cardInfo = { label: `@${r.id}`, seat: no, cls, bag: r.bag || '', srcLabel: '인스타그램' };
       try { window.DWKAccount && window.DWKAccount.savePass({ ig: r.id, seat: r.seat }); } catch (e) {}
       tShare.hidden = false;
       if (r.seat > 1) { setWall(r.on_wall); tActs.hidden = false; }
-    } else {
-      $('tLabel').textContent = `@${r.id}`;
-      tSeat.textContent = '짐은 먼저 실렸어'; tSeat.classList.add('word'); tClass.textContent = '';
-      tNote.textContent = `좌석 번호는 다음 팔로워 명단 반영 때 팔로우한 순서대로 새겨져(${list ? list + ' 명단 기준' : '반영 대기 중'}).`;
+      return;
     }
+    // 좌석이 아직 없다 → 예정 좌석(확정처럼 보이지 않게: 「예정」 꼬리표 · 흐린 글자 · 저장 단추 없음)
+    $('tLabel').textContent = `@${r.id || id} · 예정 좌석`;
+    ticket.classList.add('pending');
+    if (r.pred_seat > 1) {
+      tSeat.textContent = `${seatNo(r.pred_seat)} 근처`;
+      tClass.textContent = '예정 · 아직 확정 전';
+      tNote.textContent = `${r.ig_now ? `지금 인스타 팔로워 ${nf(r.ig_now)}명${r.ig_at ? `(${whenKo(r.ig_at)} 기준)` : ''}으로 낸 번호야. ` : ''}팔로우했다면 다음 좌석 반영 때 팔로우한 순서대로 진짜 번호가 새겨지고 「확정」으로 바뀌어. 더 일찍 팔로우했다면 이보다 앞 번호가 되고, 그사이 언팔로우가 있으면 몇 자리 달라질 수 있어.${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+    } else { // 예정 번호를 못 냈으면 숫자를 지어내지 않는다
+      tSeat.textContent = '좌석 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
+      tNote.textContent = `팔로우했다면 다음 좌석 반영 때 팔로우한 순서대로 좌석 번호가 새겨져.${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+    }
+    const rows = [];
+    if (lastAt) rows.push(metaLi('마지막 좌석 반영', lastAt));
+    rows.push(metaLi('다음 좌석 반영', r.next_list_at ? `${whenKo(r.next_list_at)} 예정` : '다음 명단 반영 때'));
+    rows.push(metaLi('짐(댓글)', r.bag ? '먼저 실렸어 · 연재 댓글은 10분마다 실려' : '돈워너노우호 연재 게시물에 단 첫 댓글이 10분 안에 짐으로 실려'));
+    rows.push(metaLi('탑승권 저장', '확정되면 저장할 수 있어'));
+    tMeta.replaceChildren(...rows); tMeta.hidden = false;
   };
   const renderYt = (r, q) => {
     ticket.hidden = false; showErr(''); resetShareBtns();
     const at = (() => { const d = new Date(r.yt_as_of); if (isNaN(d)) return ''; const k = new Date(d.getTime() + 9 * 3600e3); return `${String(k.getUTCMonth() + 1).padStart(2, '0')}-${String(k.getUTCDate()).padStart(2, '0')} ${String(k.getUTCHours()).padStart(2, '0')}시`; })(); // 한국 시각(서버는 UTC)
+    ticket.classList.remove('pending'); tMeta.hidden = true;
     tSeat.classList.remove('word'); tBag.hidden = true; tShare.hidden = true; tActs.hidden = true; cardInfo = null;
     if (!r.found) {
       $('tLabel').textContent = q;
