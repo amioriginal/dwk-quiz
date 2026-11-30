@@ -155,9 +155,26 @@
   if (L.instagram) follow.href = L.instagram; else follow.remove();
   const note = $('waitNote'); let noteT = 0;
   const say = () => {
-    note.textContent = `아직 잠겨 있어. 탑승자 ${man} 명이 모이면 문이 열려 — 지금 ${nf(got)}명, ${nf(Math.max(0, goal - got))}명 남았어.`;
-    note.hidden = false; note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
-    clearTimeout(noteT); noteT = setTimeout(() => { note.hidden = true; }, 6000);
+    const old = document.getElementById('waitPop');
+    if (old) old.remove();
+    const rem = Math.max(0, goal - got);
+    const pct = Math.min(100, got / goal * 100).toFixed(1);
+    const closePop = () => { const o = document.getElementById('waitPop'); if (o) o.remove(); };
+    const card = h('div', { class: 'wait-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': '탑승 대기실 열림 안내' },
+      h('p', { class: 'ey' }, 'BOARDING · WAITING ROOM'),
+      h('h3', {}, `탑승자 ${man} 명이 모이면 열려`),
+      h('p', {}, `아직 출발 전이라 대기실 문이 잠겨 있어. 인스타 팔로워·유튜브 구독자가 ${nf(goal)}명에 닿으면 바로 열려.`),
+      h('div', { class: 'wp-meta' }, h('b', {}, `${nf(got)}명 탑승`), h('span', {}, `${nf(rem)}명 남음`)),
+      h('div', { class: 'wp-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${pct}%` })),
+      h('a', { class: 'wp-btn', href: 'pass.html' }, '내 탑승권 먼저 찾기 →'),
+      h('button', { class: 'wp-btn ghost', type: 'button' }, '닫기')
+    );
+    card.querySelector('button').addEventListener('click', closePop);
+    const bg = h('div', { class: 'wait-pop-back', id: 'waitPop' }, card);
+    bg.addEventListener('click', (e) => { if (e.target === bg) closePop(); });
+    document.body.append(bg);
+    const onEsc = (e) => { if (e.key === 'Escape') { closePop(); document.removeEventListener('keydown', onEsc); } };
+    document.addEventListener('keydown', onEsc);
   };
   if (isOpen) { // 3만 명이 차면 이 줄만 바뀐다(광장 화면 쪽 잠금도 함께 풀어야 한다 — wait-gate.js)
     const go = $('goWait'); go.replaceWith(h('a', { class: 'btn', href: 'maker.html?flow=join' }, '탑승하기', h('i', { 'aria-hidden': 'true' })));

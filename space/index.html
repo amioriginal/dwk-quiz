@@ -45,7 +45,7 @@
 
     <div class="result hidden" id="result" aria-live="polite">
       <div class="r-scene">
-        <img class="r-bg" id="resultImg" alt="" decoding="async">
+        <img class="r-bg" id="resultImg" alt="" decoding="async" hidden>
         <div class="r-cap">
           <p class="eyebrow"><span id="resultEyebrow">네가 고른 행성</span></p>
           <h2 id="resultName">—</h2>
@@ -115,7 +115,7 @@
           <label>행성 이름<input name="planet" maxlength="30" placeholder="예) 끝없는 이불 행성" required></label>
           <label>좋은 점 <small>낙원 같은 부분</small><textarea name="good" maxlength="80" rows="2" placeholder="예) 언제 누워도 딱 좋은 온도야" required></textarea></label>
           <label>숨은 함정 <small>영상의 반전 — 공개 목록엔 안 보여</small><textarea name="trap" maxlength="80" rows="2" placeholder="예) 근데 한번 누우면 이불이 안 놔 줘" required></textarea></label>
-          <label>인스타 아이디 <small>선택 · 뽑히면 크레딧에 써</small><span class="at"><input name="ig" maxlength="31" placeholder="dontwannaknow.kr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></span></label>
+          <label>인스타 아이디 <small>선택 · 영문 아이디만 (비워도 신청 가능)</small><span class="at"><input name="ig" maxlength="80" placeholder="dontwannaknow.kr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></span></label>
           <label class="check"><input type="checkbox" name="over14" required><span>만 14세 이상이야</span></label>
           <p class="warn">실명·학교·전화번호·사진은 쓰지 마. 욕설·연락처·링크가 들어가면 접수가 안 돼. 적은 내용과 아이디만 저장하고, 지우고 싶으면 인스타 DM으로 접수 번호를 보내 줘.</p>
           <p class="form-err" id="applyErr" role="alert" hidden></p>
@@ -223,10 +223,10 @@
 
 <div class="toast" id="toast" role="status"></div>
 <script src="data.js?v=17"></script>
-<script src="dwk-track.js?v=2"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
+<script src="dwk-track.js?v=3"></script><!-- 방문 기록(11-28 · 쿠키 없음 · 설계 reports/돈워너노우_사이트데이터_20261128/REPORT.md) -->
 <script src="dwk-account.js?v=10"></script>
 <script src="icons.js?v=1"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script src="dwk-core.js?v=5"></script>
 <script type="module">
 // 3D 캐릭터 카드(maker.html과 같은 캐릭터) — 「캐릭터」 화면을 열 때만 three.js를 불러온다

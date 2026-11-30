@@ -125,7 +125,7 @@
 
     const idx = curEp.planets.indexOf(p) + 1;
     $('#resultEyebrow').textContent = `${epName(curEp)} · ${idx}번 · 네가 고른 행성`;
-    const ri = $('#resultImg'); ri.alt = p.name; ri.classList.remove('err'); ri.onerror = () => ri.classList.add('err'); ri.src = p.img;
+    const ri = $('#resultImg'); ri.alt = p.name; ri.hidden = false; ri.classList.remove('err'); ri.onerror = () => ri.classList.add('err'); ri.src = p.img;
     $('#resultName').textContent = p.name;
     $('#resultPitch').textContent = p.pitch;
     renderCrowd(p);
@@ -394,7 +394,13 @@
   $('#submitForm').addEventListener('submit', async (ev) => {
     ev.preventDefault(); showErr('');
     const raw = Object.fromEntries(new FormData(ev.target));
-    const f = { planet: (raw.planet || '').trim().replace(/\s+/g, ' '), good: (raw.good || '').trim().replace(/\s+/g, ' '), trap: (raw.trap || '').trim().replace(/\s+/g, ' '), ig: (raw.ig || '').trim().replace(/^@+/, '').toLowerCase() };
+    const cleanIg = (v) => {
+      let s = String(v || '').trim().replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+      const m = s.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+      if (m) s = m[1];
+      return s.replace(/^[@＠]+/, '').toLowerCase().slice(0, 30);
+    };
+    const f = { planet: (raw.planet || '').trim().replace(/\s+/g, ' '), good: (raw.good || '').trim().replace(/\s+/g, ' '), trap: (raw.trap || '').trim().replace(/\s+/g, ' '), ig: cleanIg(raw.ig) };
     store.set('draft', draftOf(f));
     // 방문 기록(dwk-track.js · 11-28): 시도·거절 사유·결과만 — 적은 내용은 안 보낸다
     const tk = (e, p, l) => { if (window.dwkT) window.dwkT(e, p, l); };

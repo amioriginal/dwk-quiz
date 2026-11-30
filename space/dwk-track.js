@@ -138,10 +138,12 @@
   addEventListener('pointerdown', act, { passive: true, capture: true }); addEventListener('keydown', act, { passive: true, capture: true });
 
   // ── 3) 칸이 화면에 보였나(첫 화면 세 갈래 중 어디까지 봤나) ──
+  const idOf = (el) => (el && el.getAttribute ? (el.getAttribute('id') || '') : '');
   const zoneOf = (el) => {
     const z = el && el.closest && el.closest('[data-tz],section[id],section[class*="p-"],nav[id],ul[id],ol[id],header,footer,dialog,form[id],aside[id]');
     if (!z) return 'body';
-    return (z.dataset.tz || z.id || ([...z.classList].find((c) => /^p-/.test(c))) || z.tagName.toLowerCase()).slice(0, 24);
+    const raw = (z.dataset && z.dataset.tz) || idOf(z) || ([...z.classList].find((c) => /^p-/.test(c))) || (z.tagName || 'body').toLowerCase();
+    return String(raw).slice(0, 24);
   };
   const seen = new Set();
   const watch = () => {
@@ -154,8 +156,8 @@
   // 남이 쓴 글(라운지 이름·신청한 행성 이름·게시판)이 누른 것 이름으로 새지 않게: 그런 칸 안에서는 글자 대신 class 이름만
   const UGC = '[data-ugc],.dch-sheet,.dch-list,#applyQueue,#applyBoard,#applyMine,.board-list,.queue';
   const label = (el) => {
-    const fixed = el.getAttribute('data-t') || el.id || null;
-    if (fixed) return fixed.slice(0, 40);
+    const fixed = el.getAttribute('data-t') || idOf(el) || null;
+    if (fixed) return String(fixed).slice(0, 40);
     if (el.closest(UGC)) return ((el.classList && el.classList[0]) || el.tagName.toLowerCase()).slice(0, 40);
     // 카드처럼 안에 글이 여러 줄인 링크는 통째로 붙지 않게: 자기 글자 → 없으면 숫자 아닌 첫 자식 글자(제목)
     const tidy = (t) => (t || '').replace(/\s+/g, ' ').replace(/\d{3,}/g, '#').trim();
@@ -169,7 +171,7 @@
     const d = ev.timeStamp - last.t, near = Math.abs(ev.clientX - last.x) < 30 && Math.abs(ev.clientY - last.y) < 30;
     last = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, n: d < 700 && near ? last.n + 1 : 1 };
     const el = ev.target && ev.target.closest && ev.target.closest('a[href],button,[role="button"],summary,input[type="submit"],input[type="checkbox"],input[type="radio"],select,[data-t]');
-    if (last.n === 3) T('rage', { z: zoneOf(ev.target), name: el ? label(el) : (ev.target.tagName || '').toLowerCase() }, zoneOf(ev.target));
+    if (last.n === 3 && (!ev.target || ev.target.tagName !== 'CANVAS')) T('rage', { z: zoneOf(ev.target), name: el ? label(el) : (ev.target.tagName || '').toLowerCase() }, zoneOf(ev.target));
     if (!el) return;
     const z = zoneOf(el), name = label(el);
     if (el.tagName === 'A') {
@@ -202,7 +204,7 @@
   addEventListener('error', (ev) => {
     if (errN >= 8) return;
     const tg = ev.target;
-    if (tg && tg !== W && tg.tagName) { const src = fileOf(tg.currentSrc || tg.src || tg.href || ''); const k = 'r' + src; if (errSeen.has(k)) return; errSeen.add(k); errN++; T('res_err', { tag: tg.tagName.toLowerCase(), src }, tg.tagName.toLowerCase()); return; }
+    if (tg && tg !== W && tg.tagName) { const src = fileOf(tg.currentSrc || tg.src || tg.href || ''); if (/facebook\.net|fbcdn\.net/i.test(src || '')) return; const k = 'r' + src; if (errSeen.has(k)) return; errSeen.add(k); errN++; T('res_err', { tag: tg.tagName.toLowerCase(), src }, tg.tagName.toLowerCase()); return; }
     const msg = scrub(ev.message); const k = 'j' + msg; if (errSeen.has(k)) return; errSeen.add(k); errN++;
     T('js_err', { msg, file: fileOf(ev.filename || ''), line: ev.lineno, col: ev.colno, stack: scrub(ev.error && ev.error.stack ? String(ev.error.stack).split('\n').slice(0, 3).join(' | ') : '') }, msg.slice(0, 80));
   }, true);

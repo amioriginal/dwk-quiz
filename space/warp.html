@@ -89,9 +89,10 @@
     <p>소행성대를 뚫고 끝없이 가속해. 장애물 옆을 <b>아슬아슬하게 스치면 보너스</b>, 파란 코어를 먹으면 가속이 붙어.</p>
     <div class="stats">
       <div><small>내 최고 점수</small><b id="bestStart">0</b></div>
-      <div><small>조작</small><b>좌우 드래그 · A/D</b></div>
+      <div><small>조작</small><b id="ctrlTxt" style="font-size:19px">드래그 · A/D</b></div>
     </div>
     <button class="btn" id="startBtn" type="button">워프 시작 →</button>
+    <a class="btn ghost" href="arcade.html">← 챌린지 목록</a>
   </div>
 </div>
 
@@ -116,7 +117,7 @@
 </div>
 
 <script src="data.js?v=17"></script>
-<script src="dwk-track.js?v=2"></script>
+<script src="dwk-track.js?v=3"></script>
 <script src="dwk-account.js?v=10"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -125,6 +126,7 @@ const $ = (id) => document.getElementById(id);
 const BEST_KEY = 'dwk_best_warp';
 let best = Number(localStorage.getItem(BEST_KEY) || 0);
 $('bestStart').textContent = best.toLocaleString('ko-KR');
+if (matchMedia('(pointer: coarse)').matches && $('ctrlTxt')) $('ctrlTxt').textContent = '좌우 드래그';
 
 // ── Web Audio 신스 ──
 let ac = null, muted = false;
