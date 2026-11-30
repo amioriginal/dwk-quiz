@@ -12,7 +12,8 @@
     'custom:naver': { name: '네이버', bg: '#03c75a', fg: '#fff', mark: 'N', markColor: '#fff' },
   };
   const PREVIEW = new URLSearchParams(location.search).get('dwk_auth_preview') === '1';
-  const PROV = PREVIEW
+  const PREVIEW_PROFILE = new URLSearchParams(location.search).get('dwk_profile_preview') === '1';
+  const PROV = (PREVIEW || PREVIEW_PROFILE)
     ? ['kakao', 'google']
     : (W.providers || []).filter((p) => LABEL[p]);
   if (!PROV.length || cfg.type !== 'supabase' || !cfg.url || !cfg.anonKey) return;
@@ -22,7 +23,11 @@
   const SB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
   const SKIP = /^(dwk_t_|dwk_acct_|dwk_staff_key$|dwk_account$)/;
   const MAX_BYTES = 30000;
-  const IAB = /Instagram|FBAN|FBAV|FB_IAB|KAKAOTALK|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent || '');
+  const UA = navigator.userAgent || '';
+  const IAB = /Instagram|FBAN|FBAV|FB_IAB|KAKAOTALK|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
+  const IS_ANDROID = /Android/i.test(UA);
+  const IS_KAKAO_IAB = /KAKAOTALK/i.test(UA);
+  const IS_IG_IAB = /Instagram/i.test(UA);
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
@@ -96,24 +101,136 @@
     return n;
   }
 
-  async function syncProfile(c, uid, extra) {
+  function safeDisplayName(user) {
+    const m = (user && user.user_metadata) || {};
+    const raw = m.preferred_username || m.user_name || m.nickname || m.name || m.full_name || '';
+    const cleaned = String(raw).replace(/@.*$/, '').replace(/\s+/g, ' ').trim();
+    return cleaned ? cleaned.slice(0, 20) : null;
+  }
+
+  function cleanNickname(v) {
+    const s = String(v || '').replace(/\s+/g, ' ').trim();
+    if (!s) return { ok: true, value: null };
+    if (s.length > 16) return { ok: false, msg: '닉네임은 최대 16자까지 적을 수 있어.' };
+    if (s.includes('@') || /(https?:\/\/|www\.)/i.test(s)) return { ok: false, msg: '닉네임에는 이메일이나 링크를 넣을 수 없어.' };
+    return { ok: true, value: s };
+  }
+
+  function cleanIgHandle(v) {
+    const s = String(v || '').trim().replace(/^@+/, '').toLowerCase();
+    if (!s) return { ok: true, value: null };
+    if (!/^[a-z0-9._]{1,30}$/.test(s)) return { ok: false, msg: '인스타 아이디는 영문·숫자·밑줄(_)·마침표(.)만 가능해.' };
+    return { ok: true, value: s };
+  }
+
+  function cachedProfile() {
+    const p = parse(ls.get('dwk_acct_profile') || 'null');
+    return (p && typeof p === 'object') ? p : { nickname: '', ig_handle: '', ig_public: false };
+  }
+
+  function setCachedProfile(p) {
+    const obj = {
+      nickname: (p && p.nickname) || '',
+      ig_handle: (p && p.ig_handle) || '',
+      ig_public: !!(p && p.ig_public),
+    };
+    ls.set('dwk_acct_profile', JSON.stringify(obj));
+    return obj;
+  }
+
+  async function getProfile() {
+    if (PREVIEW_PROFILE) return cachedProfile();
     try {
+      const c = await sb();
+      const { data: { session } } = await c.auth.getSession();
+      if (!session || session.user.is_anonymous) return cachedProfile();
+      const { data } = await c.from('user_profiles')
+        .select('nickname,ig_handle,ig_public,display_name')
+        .eq('uid', session.user.id)
+        .maybeSingle();
+      if (data) return setCachedProfile(data);
+    } catch (e) {}
+    return cachedProfile();
+  }
+
+  async function saveProfile({ nickname, ig_handle, ig_public }) {
+    const nk = cleanNickname(nickname);
+    if (!nk.ok) return { ok: false, msg: nk.msg };
+    const ig = cleanIgHandle(ig_handle);
+    if (!ig.ok) return { ok: false, msg: ig.msg };
+    const pub = !!(ig_public && ig.value);
+    if (PREVIEW_PROFILE) {
+      const savedObj = setCachedProfile({ nickname: nk.value, ig_handle: ig.value, ig_public: pub });
+      window.dispatchEvent(new CustomEvent('dwk-profile-updated', { detail: savedObj }));
+      return { ok: true, profile: savedObj };
+    }
+    try {
+      const c = await sb();
+      const { data: { session } } = await c.auth.getSession();
+      if (!session || session.user.is_anonymous) return { ok: false, msg: '먼저 로그인해 줘.' };
+      const uid = session.user.id;
+      const { data: prev } = await c.from('user_profiles').select('best_orbit,best_warp,display_name').eq('uid', uid).maybeSingle();
+      const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
+      const locWarp = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
       const payload = {
         uid,
         provider: linkedProvKey() || 'unknown',
-        best_orbit: Number(ls.get('dwk_best_orbit') || 0) || 0,
-        best_warp: Number(ls.get('dwk_best_warp') || 0) || 0,
+        display_name: safeDisplayName(session.user) || (prev && prev.display_name) || null,
+        nickname: nk.value,
+        ig_handle: ig.value,
+        ig_public: pub,
+        best_orbit: Math.max(locOrbit, Number((prev && prev.best_orbit) || 0) || 0),
+        best_warp: Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0),
+        age_14_ok: true,
+        last_seen_at: new Date().toISOString(),
+      };
+      const { error } = await c.from('user_profiles').upsert(payload);
+      if (error) {
+        if (error.code === '23505' || /unique/i.test(error.message || '')) {
+          return { ok: false, msg: '이미 다른 계정에서 공개 연동 중인 인스타 아이디야.' };
+        }
+        return { ok: false, msg: '프로필 저장에 실패했어. 잠시 뒤 다시 눌러 줘.' };
+      }
+      const savedObj = setCachedProfile(payload);
+      track('acct_profile', { has_nick: !!nk.value, ig_public: pub });
+      window.dispatchEvent(new CustomEvent('dwk-profile-updated', { detail: savedObj }));
+      return { ok: true, profile: savedObj };
+    } catch (e) {
+      return { ok: false, msg: '프로필 저장에 실패했어. 잠시 뒤 다시 눌러 줘.' };
+    }
+  }
+
+  async function syncProfile(c, session, extra) {
+    try {
+      const uid = session.user.id;
+      const { data: prev } = await c.from('user_profiles')
+        .select('best_orbit,best_warp,display_name,nickname,ig_handle,ig_public')
+        .eq('uid', uid)
+        .maybeSingle();
+      const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
+      const locWarp = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
+      const bestOrbit = Math.max(locOrbit, Number((prev && prev.best_orbit) || 0) || 0);
+      const bestWarp = Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0);
+      if (bestOrbit > locOrbit) ls.set('dwk_best_orbit', String(bestOrbit));
+      if (bestWarp > locWarp) ls.set('dwk_best_warp', String(bestWarp));
+      const payload = {
+        uid,
+        provider: linkedProvKey() || 'unknown',
+        display_name: safeDisplayName(session.user) || (prev && prev.display_name) || null,
+        best_orbit: bestOrbit,
+        best_warp: bestWarp,
         age_14_ok: true,
         last_seen_at: new Date().toISOString(),
       };
       const savedPass = parse(ls.get('dwk_pass_saved') || 'null');
       if (savedPass && typeof savedPass === 'object') {
-        if (savedPass.ig) payload.ig_handle = String(savedPass.ig).slice(0, 40);
+        if (savedPass.ig && !(prev && prev.ig_public)) payload.ig_handle = String(savedPass.ig).slice(0, 40);
         if (savedPass.yt) payload.yt_handle = String(savedPass.yt).slice(0, 80);
         if (savedPass.seat) payload.seat_no = Number(savedPass.seat) || null;
       }
       if (extra && typeof extra === 'object') Object.assign(payload, extra);
       await c.from('user_profiles').upsert(payload);
+      if (prev) setCachedProfile(prev);
     } catch (e) { /* user_profiles 미적용 환경에서도 vault 동기화는 정상 동작 */ }
   }
 
@@ -127,10 +244,31 @@
     const got = row ? mergeIn(row.data) : 0;
     const { error: e2 } = await c.from('account_vault').upsert({ uid: session.user.id, data: collect(), updated_at: new Date().toISOString() });
     if (e2) { console.info('기록 보관함 저장 실패', e2.message); return { ok: false }; }
-    await syncProfile(c, session.user.id, extra);
+    await syncProfile(c, session, extra);
     ls.set('dwk_acct_sync', String(Date.now()));
     track('acct_sync', { why, got });
     return { ok: true, got };
+  }
+
+  async function fetchLeaderboard(limit = 3) {
+    try {
+      const s = saved();
+      if (s && !s.anon && !PREVIEW) {
+        const c = await sb();
+        const { data, error } = await c.rpc('game_leaderboard', { p_limit: limit });
+        if (!error && data) return data;
+      }
+      const r = await fetch(`${cfg.url}/rest/v1/rpc/game_leaderboard`, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_limit: limit }),
+        cache: 'no-store',
+      });
+      if (!r.ok) return { top: [], me: null };
+      return await r.json();
+    } catch (e) {
+      return { top: [], me: null };
+    }
   }
 
   const back = (mode) => location.origin + location.pathname + '?dwk_acct=' + mode;
@@ -176,8 +314,37 @@
 .dwa .b i{font-style:normal;font:900 15px/1 Arial,sans-serif}
 .dwa .ghost{background:transparent;color:rgba(240,240,250,.82);font-weight:600;font-size:13px}
 .dwa .ghost:hover{border-color:rgba(240,240,250,.55);color:#fff}
+.dwa .pri{background:#f0f0fa;color:#000;border-color:#f0f0fa}
 .dwa .err{color:#ff8a80;font-size:12px;min-height:1em;margin:2px 0 10px}
-.dwa .warn{border-left:2px solid #FEE500;padding:4px 0 4px 10px;font-size:12px;color:rgba(240,240,250,.8);margin:0 0 12px}
+.dwa .err.ok{color:#7ef2b6}
+.dwa-form{margin:0 0 12px;padding:14px 0 2px;border-top:1px solid rgba(240,240,250,.12);display:grid;gap:12px}
+.dwa-fld{display:grid;gap:6px}
+.dwa-fld span.lbl{font-size:11.5px;font-weight:600;color:rgba(240,240,250,.78);letter-spacing:.01em;display:flex;justify-content:space-between;align-items:baseline}
+.dwa-fld span.lbl em{font-style:normal;font-weight:400;font-size:11px;color:rgba(240,240,250,.45)}
+.dwa-inp{width:100%;height:42px;padding:0 12px;border:1px solid rgba(240,240,250,.22);border-radius:4px;background:rgba(240,240,250,.04);color:#f0f0fa;font-family:inherit;font-size:14px;outline:none;transition:border-color .15s}
+.dwa-inp:focus{border-color:#f0f0fa;background:rgba(240,240,250,.07)}
+.dwa-inp::placeholder{color:rgba(240,240,250,.32)}
+.dwa-igbox{display:flex;align-items:center;height:42px;border:1px solid rgba(240,240,250,.22);border-radius:4px;background:rgba(240,240,250,.04);padding:0 12px;gap:6px;transition:border-color .15s}
+.dwa-igbox:focus-within{border-color:#f0f0fa;background:rgba(240,240,250,.07)}
+.dwa-igbox b{font-weight:700;font-size:14px;color:rgba(240,240,250,.55);flex:none}
+.dwa-igbox input{border:0;background:transparent;color:#f0f0fa;font-family:inherit;font-size:14px;width:100%;min-width:0;outline:none;padding:0}
+.dwa-igbox input::placeholder{color:rgba(240,240,250,.32)}
+.dwa-hint{margin:0;font-size:11px;line-height:1.45;color:rgba(240,240,250,.45);word-break:keep-all}
+.dwa .dwa-chk{margin:0;font-size:12px;color:rgba(240,240,250,.82)}
+.dwa-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.dwa-row2 .b{margin:0;height:40px;font-size:12.5px}
+.dwa-pop-back{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.dwa-pop{width:min(340px,100%);background:#0d0d11;color:#f0f0fa;border:1px solid rgba(240,240,250,.28);border-radius:8px;padding:22px 20px 18px;font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.85);box-sizing:border-box}
+.dwa-pop *{box-sizing:border-box}
+.dwa-pop h3{margin:0 0 6px;font-size:16px;font-weight:700;line-height:1.35;letter-spacing:-.02em;color:#f0f0fa}
+.dwa-pop p{margin:0 0 12px;font-size:12.5px;line-height:1.58;color:rgba(240,240,250,.72);word-break:keep-all}
+.dwa-pop .steps{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(240,240,250,.12);border-radius:4px;background:rgba(240,240,250,.03);list-style:none;display:grid;gap:6px;font-size:12px;line-height:1.5;color:rgba(240,240,250,.86)}
+.dwa-pop .steps b{color:#f0f0fa;font-weight:700;margin-right:6px}
+.dwa-pop .pb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin:0 0 8px;border:1px solid rgba(240,240,250,.26);border-radius:4px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.dwa-pop .pb:last-child{margin-bottom:0}
+.dwa-pop .pb.ghost{background:transparent;color:rgba(240,240,250,.85);font-weight:600}
+.dwa-pop .pb.ghost:hover{border-color:#f0f0fa;color:#fff}
+.dwa-pop .copied{margin:0 0 10px;font-size:11.5px;color:#7ef2b6;min-height:0}
 [data-dwk-account].nav-acct{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 11px;border:1px solid rgba(240,240,250,.28);border-radius:3px;background:rgba(0,0,0,.45);color:#f0f0fa;font-family:inherit;font-size:11.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;white-space:nowrap;flex:none;transition:background .18s,color .18s,border-color .18s}
 [data-dwk-account].nav-acct:hover{background:#f0f0fa;color:#000;border-color:#f0f0fa}
 [data-dwk-account].nav-acct.is-on{border-color:rgba(240,240,250,.45);color:#f0f0fa}
@@ -205,32 +372,159 @@
     const f = box.querySelector('input,button');
     f && f.focus();
   }
-  function close() { const o = document.getElementById('dwa'); o && o.remove(); }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  function closePop() { const o = document.getElementById('dwa-pop'); o && o.remove(); }
+  function close() { closePop(); const o = document.getElementById('dwa'); o && o.remove(); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.getElementById('dwa-pop')) closePop(); else close(); } });
+
+  function showIabPopup(ageCheckbox, errEl) {
+    closePop(); ensureCss();
+    const hasKakao = PROV.includes('kakao');
+    const step1 = IS_KAKAO_IAB
+      ? '오른쪽 아래 ⋮(더보기) 버튼을 눌러.'
+      : (IS_IG_IAB ? '오른쪽 위(또는 아래) ⋯ 버튼을 눌러.' : '화면 모서리의 ⋯ / ⋮ 메뉴를 눌러.');
+    const step2 = IS_KAKAO_IAB
+      ? '「다른 브라우저로 열기」를 선택하면 돼.'
+      : '「외부 브라우저에서 열기」를 선택하면 돼.';
+    const note = el('p', { class: 'copied', hidden: true });
+    const extBtn = IS_ANDROID
+      ? el('a', {
+          class: 'pb ghost',
+          href: 'intent://' + location.href.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end',
+        }, '크롬(외부 브라우저)으로 바로 열기 →')
+      : el('button', {
+          class: 'pb ghost', type: 'button',
+          onclick: async (e) => {
+            const url = location.href;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url);
+              else { const ta = el('textarea', { style: 'position:fixed;opacity:0' }, url); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+              e.target.textContent = '주소 복사 완료 ✓';
+              note.textContent = 'Safari나 크롬 주소창에 붙여 넣으면 Google 로그인이 바로 돼.';
+              note.hidden = false;
+            } catch (err2) {
+              note.textContent = '주소를 직접 복사해 Safari·크롬에서 열어 줘.';
+              note.hidden = false;
+            }
+          },
+        }, '현재 주소 복사 (Safari·크롬에서 열기)');
+    const pop = el('div', { class: 'dwa-pop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': '외부 브라우저 안내' },
+      el('h3', {}, '외부 브라우저에서 열어 줘'),
+      el('p', {}, '인스타·카톡 안 브라우저에서는 Google 로그인이 막혀 있어. 아래 방법대로 외부 브라우저에서 열거나 카카오로 바로 이어가.'),
+      el('ol', { class: 'steps' },
+        el('li', {}, el('b', {}, '01'), step1),
+        el('li', {}, el('b', {}, '02'), step2)
+      ),
+      note,
+      hasKakao ? el('button', {
+        class: 'pb', type: 'button',
+        style: `background:${LABEL.kakao.bg};color:${LABEL.kakao.fg};border-color:${LABEL.kakao.bg}`,
+        onclick: async (e) => {
+          closePop();
+          if (!ageCheckbox.checked) { errEl.textContent = '만 14세 이상 확인에 체크해 줘.'; ageCheckbox.focus(); return; }
+          e.target.disabled = true; errEl.textContent = '카카오로 이동 중…';
+          try { await go('kakao'); } catch (x) { errEl.textContent = '지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.'; }
+        },
+      }, '카카오로 바로 계속하기') : null,
+      extBtn,
+      el('button', { class: 'pb ghost', type: 'button', style: 'border-color:rgba(240,240,250,.14);color:rgba(240,240,250,.55)', onclick: closePop }, '닫기')
+    );
+    const bg = el('div', { class: 'dwa-pop-back', id: 'dwa-pop', onclick: (e) => { if (e.target === bg) closePop(); } }, pop);
+    document.body.append(bg);
+    const f = pop.querySelector('button,a');
+    f && f.focus();
+  }
 
   function open(msg, reason) {
     const err = el('p', { class: 'err', role: 'alert' }, msg || '');
-    const who = linkedProv();
+    const who = linkedProv() || (PREVIEW_PROFILE ? '카카오' : null);
     if (who) {
       const last = Number(ls.get('dwk_acct_sync') || 0);
+      const prof = cachedProfile();
+      const nickIn = el('input', {
+        class: 'dwa-inp', type: 'text', maxlength: '16',
+        placeholder: '비워두면 자동 가림 (예: 우주비행사)',
+        value: prof.nickname || '',
+      });
+      const igIn = el('input', {
+        type: 'text', maxlength: '30', placeholder: '인스타 아이디 (선택)',
+        autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
+        value: prof.ig_handle || '',
+      });
+      const igPub = el('input', { type: 'checkbox', checked: !!(prof.ig_public && prof.ig_handle) });
+      igIn.addEventListener('input', () => {
+        if (!igIn.value.trim()) igPub.checked = false;
+        else if (!igPub.dataset.userTouched) igPub.checked = true;
+      });
+      igPub.addEventListener('change', () => { igPub.dataset.userTouched = '1'; });
+
+      const saveBtn = el('button', {
+        class: 'b pri', type: 'button',
+        onclick: async () => {
+          err.classList.remove('ok');
+          saveBtn.disabled = true;
+          err.textContent = '저장하는 중…';
+          const r = await saveProfile({
+            nickname: nickIn.value,
+            ig_handle: igIn.value,
+            ig_public: igPub.checked,
+          });
+          saveBtn.disabled = false;
+          if (r.ok) {
+            err.classList.add('ok');
+            err.textContent = '프로필을 저장했어. 랭킹에 바로 반영돼.';
+            toast('랭킹 프로필 저장 완료');
+          } else {
+            err.textContent = r.msg || '저장에 실패했어.';
+          }
+        },
+      }, '프로필 저장');
+
       sheet(
         el('p', { class: 'dwa-ey' }, 'ACCOUNT · CONNECTED'),
         el('h2', {}, `${who} 계정 연결됨`),
-        el('p', {}, '내 탑승권, 행성 신청·투표, 3D 챌린지 최고 기록이 이 계정에 안전하게 저장되고 있어.'),
-        last ? el('small', { style: 'margin:0 0 12px' }, '마지막 동기화 · ' + new Date(last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : null,
+        el('p', {}, '랭킹에 보일 닉네임과 인스타 아이디(선택)를 정할 수 있어. 안 적으면 기존처럼 일부 가려서 표시돼.'),
+        el('div', { class: 'dwa-form' },
+          el('div', { class: 'dwa-fld' },
+            el('span', { class: 'lbl' }, '랭킹 닉네임', el('em', {}, '선택 · 최대 16자')),
+            nickIn,
+            el('p', { class: 'dwa-hint' }, '직접 적으면 합산 랭킹에 * 없이 그대로 표시돼.')
+          ),
+          el('div', { class: 'dwa-fld' },
+            el('span', { class: 'lbl' }, '인스타그램 연동', el('em', {}, '선택 · 원할 때만')),
+            el('div', { class: 'dwa-igbox' }, el('b', {}, '@'), igIn),
+            el('label', { class: 'dwa-chk' }, igPub, el('span', {}, '랭킹에 @인스타 아이디·링크 공개하기')),
+            el('p', { class: 'dwa-hint' }, '아이디를 지우거나 체크를 풀고 저장하면 바로 비공개로 바뀌어.')
+          )
+        ),
         err,
-        el('button', { class: 'b ghost', type: 'button', onclick: async (e) => {
-          e.target.disabled = true; err.textContent = '저장하는 중…';
-          const r = await sync('manual').catch(() => ({ ok: false }));
-          err.textContent = r.ok ? '지금 기록까지 저장했어.' : '저장에 실패했어. 잠시 뒤 다시 눌러 줘.';
-          e.target.disabled = false;
-        } }, '지금 기록 동기화'),
-        el('button', { class: 'b ghost', type: 'button', onclick: async () => {
-          const c = await sb(); await c.auth.signOut({ scope: 'local' });
-          ls.set('dwk_acct_sync', '0'); close(); toast('이 기기에서 로그아웃했어'); refresh();
-        } }, '이 기기에서 로그아웃'),
-        el('button', { class: 'b ghost', type: 'button', onclick: close }, '닫기')
+        saveBtn,
+        el('div', { class: 'dwa-row2' },
+          el('button', { class: 'b ghost', type: 'button', onclick: async (e) => {
+            err.classList.remove('ok');
+            e.target.disabled = true; err.textContent = '저장하는 중…';
+            const r = await sync('manual').catch(() => ({ ok: false }));
+            if (r.ok) err.classList.add('ok');
+            err.textContent = r.ok ? '지금 기록까지 저장했어.' : '저장에 실패했어. 잠시 뒤 다시 눌러 줘.';
+            e.target.disabled = false;
+          } }, '기록 동기화'),
+          el('button', { class: 'b ghost', type: 'button', onclick: async () => {
+            if (!PREVIEW_PROFILE) { const c = await sb(); await c.auth.signOut({ scope: 'local' }); }
+            ls.set('dwk_acct_sync', '0'); ls.set('dwk_acct_profile', ''); close(); toast('이 기기에서 로그아웃했어'); refresh();
+          } }, '로그아웃')
+        ),
+        el('button', { class: 'b ghost', type: 'button', onclick: close }, '닫기'),
+        last ? el('small', { style: 'margin-top:4px;text-align:center' }, '마지막 동기화 · ' + new Date(last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : null
       );
+
+      // 최신 서버 프로필 비동기 채우기 (입력 전일 때만 반영)
+      getProfile().then((fresh) => {
+        if (!document.body.contains(nickIn)) return;
+        if (!nickIn.value && fresh.nickname) nickIn.value = fresh.nickname;
+        if (!igIn.value && fresh.ig_handle && fresh.ig_public) {
+          igIn.value = fresh.ig_handle;
+          igPub.checked = true;
+        }
+      }).catch(() => {});
       return;
     }
     const age = el('input', { type: 'checkbox', id: 'dwa-age' });
@@ -238,9 +532,14 @@
       const L = LABEL[p];
       const blocked = L.iabBlocked && IAB;
       return el('button', {
-        class: 'b', type: 'button', disabled: blocked,
+        class: 'b', type: 'button',
         style: `background:${L.bg};color:${L.fg};border-color:${L.bg}`,
         onclick: async (e) => {
+          if (blocked) {
+            err.textContent = '';
+            showIabPopup(age, err);
+            return;
+          }
           if (!age.checked) { err.textContent = '만 14세 이상 확인에 체크해 줘.'; return; }
           e.target.disabled = true; err.textContent = `${L.name}로 이동 중…`;
           try { await go(p); } catch (x) {
@@ -251,7 +550,6 @@
         },
       }, el('i', { style: `color:${L.markColor}` }, L.mark), `${L.name}로 계속하기`);
     });
-    const anyBlocked = IAB && PROV.some((p) => LABEL[p].iabBlocked);
     sheet(
       el('p', { class: 'dwa-ey' }, 'DON\'T WANNA KNOW · SIGN IN'),
       el('h2', {}, reason || '내 기록 저장하기'),
@@ -261,7 +559,6 @@
         el('li', {}, el('b', {}, '행성 신청'), '내가 낸 행성·투표 내역 다른 기기에서도 확인'),
         el('li', {}, el('b', {}, '챌린지'), '궤도 착륙 · 워프 질주 최고 점수 영구 저장')
       ),
-      anyBlocked ? el('p', { class: 'warn' }, '인스타·카톡 안 브라우저에서는 Google 로그인이 제한돼. 카카오로 바로 로그인하거나 오른쪽 위 ⋯ → 외부 브라우저로 열어 줘.') : null,
       el('label', {}, age, el('span', {}, '만 14세 이상이야 (필수)')),
       btns, err,
       el('button', { class: 'b ghost', type: 'button', onclick: close }, '나중에 할게'),
@@ -281,7 +578,7 @@
 
   function refresh() {
     ensureCss();
-    const who = linkedProv();
+    const who = linkedProv() || (PREVIEW_PROFILE ? '카카오' : null);
     for (const a of document.querySelectorAll('[data-dwk-account]')) {
       a.hidden = false;
       a.classList.toggle('is-on', !!who);
@@ -297,6 +594,13 @@
       if (!n.dataset.dwaNudgeOn) {
         n.dataset.dwaNudgeOn = '1';
         n.addEventListener('click', (e) => { e.preventDefault(); open('', n.dataset.dwkLoginNudge || '내 기록 저장하기'); });
+      }
+    }
+    for (const p of document.querySelectorAll('[data-dwk-profile]')) {
+      p.hidden = !who;
+      if (!p.dataset.dwaProfOn) {
+        p.dataset.dwaProfOn = '1';
+        p.addEventListener('click', (e) => { e.preventDefault(); open(); });
       }
     }
   }
@@ -346,14 +650,21 @@
   window.DWKAccount = {
     open,
     sync,
-    isLinked: () => !!linkedProv(),
+    getProfile,
+    saveProfile,
+    fetchLeaderboard,
+    isLinked: () => !!(linkedProv() || PREVIEW_PROFILE),
     user: () => saved(),
     savePass: (info) => {
       if (!info) return;
       ls.set('dwk_pass_saved', JSON.stringify(info));
-      if (linkedProv()) sync('pass', { ig_handle: info.ig || null, yt_handle: info.yt || null, seat_no: info.seat || null }).catch(() => {});
+      if (linkedProv()) {
+        const extra = { yt_handle: info.yt || null, seat_no: info.seat || null };
+        if (info.ig && !cachedProfile().ig_public) extra.ig_handle = info.ig;
+        sync('pass', extra).catch(() => {});
+      }
     },
-    _t: { collect, mergeIn },
+    _t: { collect, mergeIn, cleanNickname, cleanIgHandle },
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

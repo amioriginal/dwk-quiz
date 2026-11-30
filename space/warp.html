@@ -52,6 +52,15 @@
   .btn:active { transform:scale(.97); }
   .btn.ghost { background:rgba(0,0,0,.45); color:var(--fg); border-color:var(--line); }
   .row-btn { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mini-rank { border-top:1px solid rgba(240,240,250,.12); padding-top:10px; display:grid; gap:6px; }
+  .mini-rank[hidden] { display:none; }
+  .mini-rank small { font:600 10.5px/1 var(--sans); letter-spacing:.08em; color:var(--fg3); }
+  .mini-rank ol { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+  .mini-rank li { display:flex; align-items:center; justify-content:space-between; gap:8px; font:500 12.5px/1.3 var(--sans); color:var(--fg2); font-variant-numeric:tabular-nums; }
+  .mini-rank li b { color:var(--fg); font-weight:700; flex:none; }
+  .mini-rank li span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+  .mini-rank li a { color:var(--fg3); font-size:11px; text-decoration:none; border:1px solid rgba(240,240,250,.14); border-radius:2px; padding:1px 5px; flex:none; }
+  .mini-rank li a:hover { color:var(--fg); border-color:rgba(240,240,250,.4); }
 </style>
 </head>
 <body>
@@ -68,7 +77,7 @@
       <button class="pill" id="muteBtn" type="button" aria-label="소리 켜기/끄기">🔊</button>
     </div>
   </div>
-  <div class="hint-bot" id="hint">손가락을 좌우로 끌어 소행성을 피하세요</div>
+  <div class="hint-bot" id="hint">손가락을 좌우로 끌어 소행성을 피해</div>
 </div>
 
 <div class="pop" id="pop"><b id="popT">NEAR MISS</b><small id="popS">+50</small></div>
@@ -95,8 +104,10 @@
       <div><small>이번 점수</small><b id="endScore">0</b></div>
       <div><small>최고 기록</small><b id="endBest">0</b></div>
     </div>
+    <div class="mini-rank" id="endRank" hidden><small>합산 랭킹 TOP 3</small><ol id="endRankList"></ol></div>
     <button class="btn" id="retryBtn" type="button">다시 질주하기 →</button>
     <button class="btn ghost" type="button" data-dwk-login-nudge="최고 점수 저장하기" hidden>기록 저장하기</button>
+    <button class="btn ghost" type="button" data-dwk-profile hidden>닉네임·인스타 설정</button>
     <div class="row-btn">
       <a class="btn ghost" href="orbit.html">궤도 착륙 해보기</a>
       <a class="btn ghost" href="pass.html">내 탑승권</a>
@@ -106,7 +117,7 @@
 
 <script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=2"></script>
-<script src="dwk-account.js?v=4"></script>
+<script src="dwk-account.js?v=9"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -298,6 +309,35 @@ function startGame() {
   try { window.dwkT?.gameStart?.('warp'); } catch {}
 }
 
+function renderEndRank(res) {
+  const box = $('endRank'), ol = $('endRankList');
+  const top = (res && Array.isArray(res.top)) ? res.top : [];
+  if (!top.length) { box.hidden = true; return; }
+  ol.textContent = '';
+  for (const r of top) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    sp.append(document.createTextNode(`0${r.rank}  ${r.name}${r.is_me ? ' (나)' : ''}`));
+    if (r.ig && /^[a-z0-9._]{1,30}$/i.test(r.ig) && r.name !== '@' + r.ig) {
+      const a = document.createElement('a');
+      a.href = 'https://www.instagram.com/' + encodeURIComponent(r.ig) + '/';
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = '@' + r.ig;
+      sp.append(a);
+    }
+    const b = document.createElement('b');
+    b.textContent = Number(r.total || 0).toLocaleString('ko-KR') + '점';
+    li.append(sp, b);
+    ol.append(li);
+  }
+  box.hidden = false;
+}
+window.addEventListener('dwk-profile-updated', () => {
+  if (!$('endOv').classList.contains('hidden') && window.DWKAccount?.fetchLeaderboard) {
+    window.DWKAccount.fetchLeaderboard(3).then(renderEndRank);
+  }
+});
+
 function gameOver() {
   state = 'over';
   ship.visible = false;
@@ -311,9 +351,15 @@ function gameOver() {
   $('endScore').textContent = total.toLocaleString('ko-KR');
   $('endBest').textContent = best.toLocaleString('ko-KR');
   $('endTitle').textContent = total >= best && total > 0 ? '신기록 달성!' : '선체 충돌';
-  $('endSub').textContent = `최고 속도 MACH ${(speed / 28).toFixed(1)} · 다시 도전해 보세요.`;
+  $('endSub').textContent = `최고 속도 MACH ${(speed / 28).toFixed(1)} · 다시 도전해 봐.`;
   setTimeout(() => $('endOv').classList.remove('hidden'), 460);
   try { window.dwkT?.gameEnd?.('warp', { score: total }); } catch {}
+  (async () => {
+    try {
+      if (window.DWKAccount?.isLinked?.()) await window.DWKAccount.sync('game');
+      if (window.DWKAccount?.fetchLeaderboard) renderEndRank(await window.DWKAccount.fetchLeaderboard(3));
+    } catch {}
+  })();
 }
 
 // ── 드래그·키보드 조작 ──

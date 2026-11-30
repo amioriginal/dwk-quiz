@@ -60,6 +60,15 @@
   .btn:active { transform:scale(.97); }
   .btn.ghost { background:rgba(0,0,0,.45); color:var(--fg); border-color:var(--line); }
   .row-btn { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mini-rank { border-top:1px solid rgba(240,240,250,.12); padding-top:10px; display:grid; gap:6px; }
+  .mini-rank[hidden] { display:none; }
+  .mini-rank small { font:600 10.5px/1 var(--sans); letter-spacing:.08em; color:var(--fg3); }
+  .mini-rank ol { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+  .mini-rank li { display:flex; align-items:center; justify-content:space-between; gap:8px; font:500 12.5px/1.3 var(--sans); color:var(--fg2); font-variant-numeric:tabular-nums; }
+  .mini-rank li b { color:var(--fg); font-weight:700; flex:none; }
+  .mini-rank li span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+  .mini-rank li a { color:var(--fg3); font-size:11px; text-decoration:none; border:1px solid rgba(240,240,250,.14); border-radius:2px; padding:1px 5px; flex:none; }
+  .mini-rank li a:hover { color:var(--fg); border-color:rgba(240,240,250,.4); }
 </style>
 </head>
 <body>
@@ -80,7 +89,7 @@
     </div>
     <div class="progress" id="prog" aria-label="행성 정복 진행"><span></span><span></span><span></span><span></span><span></span></div>
   </div>
-  <div class="hint-bot" id="hint">화면을 탭해 시안 착륙 구역에 꽂으세요</div>
+  <div class="hint-bot" id="hint">화면을 탭해 빛나는 구역에 꽂아</div>
 </div>
 
 <div class="pop" id="pop"><b id="popT">PERFECT</b><small id="popS">+150</small></div>
@@ -107,8 +116,10 @@
       <div><small>이번 점수</small><b id="endScore">0</b></div>
       <div><small>최고 기록</small><b id="endBest">0</b></div>
     </div>
+    <div class="mini-rank" id="endRank" hidden><small>합산 랭킹 TOP 3</small><ol id="endRankList"></ol></div>
     <button class="btn" id="retryBtn" type="button">다시 출격하기 →</button>
     <button class="btn ghost" type="button" data-dwk-login-nudge="최고 점수 저장하기" hidden>기록 저장하기</button>
+    <button class="btn ghost" type="button" data-dwk-profile hidden>닉네임·인스타 설정</button>
     <div class="row-btn">
       <a class="btn ghost" href="warp.html">워프 질주 해보기</a>
       <a class="btn ghost" href="pass.html">내 탑승권</a>
@@ -118,7 +129,7 @@
 
 <script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=2"></script>
-<script src="dwk-account.js?v=4"></script>
+<script src="dwk-account.js?v=9"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -403,6 +414,35 @@ function startGame() {
   try { window.dwkT?.gameStart?.('orbit'); } catch {}
 }
 
+function renderEndRank(res) {
+  const box = $('endRank'), ol = $('endRankList');
+  const top = (res && Array.isArray(res.top)) ? res.top : [];
+  if (!top.length) { box.hidden = true; return; }
+  ol.textContent = '';
+  for (const r of top) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    sp.append(document.createTextNode(`0${r.rank}  ${r.name}${r.is_me ? ' (나)' : ''}`));
+    if (r.ig && /^[a-z0-9._]{1,30}$/i.test(r.ig) && r.name !== '@' + r.ig) {
+      const a = document.createElement('a');
+      a.href = 'https://www.instagram.com/' + encodeURIComponent(r.ig) + '/';
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = '@' + r.ig;
+      sp.append(a);
+    }
+    const b = document.createElement('b');
+    b.textContent = Number(r.total || 0).toLocaleString('ko-KR') + '점';
+    li.append(sp, b);
+    ol.append(li);
+  }
+  box.hidden = false;
+}
+window.addEventListener('dwk-profile-updated', () => {
+  if (!$('endOv').classList.contains('hidden') && window.DWKAccount?.fetchLeaderboard) {
+    window.DWKAccount.fetchLeaderboard(3).then(renderEndRank);
+  }
+});
+
 function gameOver() {
   state = 'over';
   activeShip.visible = false;
@@ -410,9 +450,15 @@ function gameOver() {
   $('endScore').textContent = score.toLocaleString('ko-KR');
   $('endBest').textContent = best.toLocaleString('ko-KR');
   $('endTitle').textContent = stageIdx >= 2 ? `섹터 ${stageIdx + 1} 도달!` : '착륙 종료';
-  $('endSub').textContent = score >= best && score > 0 ? '신기록 달성! 우주선 조종 실력이 대단해요.' : '시안 구역 정중앙을 노리면 콤보 보너스가 배로 쌓여요.';
+  $('endSub').textContent = score >= best && score > 0 ? '신기록 달성! 다음 행성까지 밀어붙여 봐.' : '빛나는 구역 정중앙을 노리면 콤보 보너스가 배로 쌓여.';
   $('endOv').classList.remove('hidden');
   try { window.dwkT?.gameEnd?.('orbit', { score, stage: stageIdx + 1 }); } catch {}
+  (async () => {
+    try {
+      if (window.DWKAccount?.isLinked?.()) await window.DWKAccount.sync('game');
+      if (window.DWKAccount?.fetchLeaderboard) renderEndRank(await window.DWKAccount.fetchLeaderboard(3));
+    } catch {}
+  })();
 }
 
 function onImpact() {
