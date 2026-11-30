@@ -117,7 +117,7 @@ export function install(EXT) {
   const wall = new THREE.Group(); wall.position.set(-9.6, 0, -23.5); faceTo(wall, 0, -23.5); world.add(wall);
   const wallTex = canvasTex(1024, 540, (c, w, h) => {
     c.fillStyle = DOOM_ON ? '#c9ced6' : '#fff4dc'; c.fillRect(0, 0, w, h); c.strokeStyle = DOOM_ON ? '#5b636e' : '#1f1a2e'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
-    c.fillStyle = '#1f1a2e'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 46px ${FONT}`; c.fillText('좌석 벽', 36, 52); c.font = `700 26px ${FONT}`; c.fillStyle = '#5b5270'; c.fillText('탑승하면 좌석 번호와 아이디가 새겨져', 200, 54);
+    c.fillStyle = '#1f1a2e'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 46px ${FONT}`; c.fillText('탑승객 명판', 36, 52); const tw = c.measureText('탑승객 명판').width; c.font = `700 26px ${FONT}`; c.fillStyle = '#5b5270'; c.fillText('탑승하면 좌석 번호와 아이디가 새겨져', 36 + tw + 28, 54); // 12-01 「좌석 벽」→「탑승객 명판」 · 부제 위치는 제목 너비로
     const plates = [...(S.wall || []).slice(0, 6).map(s => ({ no: s.no, id: '@' + s.id })), { gap: true }, { no: S.boarded + 1, id: '다음 자리 · 너?', next: true }, { no: S.boarded + 2, id: '비어 있음', empty: true }, { no: S.boarded + 3, id: '비어 있음', empty: true }];
     const cw = 232, ch = 116, gx0 = 36, gy0 = 96, gap = 12; let k = 0;
     for (const p of plates) {

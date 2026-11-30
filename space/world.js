@@ -978,7 +978,7 @@ const EXT = {
   warm, LITE, dress, bakeShadows, CH_S, V3, Q, stepCameraSnap: () => stepCamera(0, true), get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
 };
 window.__EXT = EXT;
-const EXT_MODULES = ['./world-doom.js?v=1', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=5'];
+const EXT_MODULES = ['./world-doom.js?v=1', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=6'];
 Promise.allSettled(EXT_MODULES.map(m => import(m).then(x => { curMod = m.slice(2).split('.')[0]; try { x.install?.(EXT); } finally { curMod = 'late'; } }).catch(e => console.warn('확장 모듈 건너뜀', m, e.message))))
   .then(() => warm()).then(() => { perf.ready = true; setTimeout(warm, 2500); setTimeout(warm, 7000); if (LITE) { shadowSample(); setTimeout(bakeShadows, 1500); setTimeout(bakeShadows, 8000); setInterval(bakeShadows, 15000); } }); // 늦게 불러온 캐릭터·NPC 까지 두 번 더
 

@@ -59,7 +59,7 @@
   let cardInfo = null; // { label, seat, cls, bag, srcLabel }
   const setWall = (on) => {
     wallBtn.classList.toggle('done', !!on); wallBtn.disabled = !!on;
-    wallBtn.firstChild.textContent = on ? '좌석 벽에 걸려 있어' : '좌석 벽에 내 아이디 걸기';
+    wallBtn.firstChild.textContent = on ? '명판에 새겨져 있어' : '명판에 내 아이디 새기기';
   };
   const resetShareBtns = () => { copyBtn.textContent = '한 줄 복사'; };
   // 한국 시각 「12월 1일 3시」(서버 시각은 UTC)
@@ -244,7 +244,7 @@
       const r = cur.src === 'yt' ? await rpc('ship_wall_join_yt', { p_cid: cur.key }) : await rpc('ship_wall_join', { p_id: cur.key });
       if (!r || !r.ok) throw new Error(r && r.why);
       setWall(true); loadWall();
-    } catch (e) { wallBtn.disabled = false; showErr('벽에 못 걸었어. 잠시 뒤에 다시 눌러 줘.'); }
+    } catch (e) { wallBtn.disabled = false; showErr('명판에 못 새겼어. 잠시 뒤에 다시 눌러 줘.'); }
   });
 
   // ── 지금 탑승 인원(라이브) ──
@@ -257,16 +257,16 @@
     live.hidden = false;
   }).catch(() => { /* 숫자를 못 받으면 줄을 안 보인다 */ });
 
-  // ── 좌석 벽 ──
+  // ── 탑승객 명판(옛 이름 좌석 벽 · 12-01 대표 「이름 바꿔」) ──
   const plates = $('plates');
   const li = (no, id, empty) => { const e = document.createElement('li'); if (empty) e.className = 'empty'; const b = document.createElement('b'); b.textContent = no; const s = document.createElement('span'); s.textContent = id; e.append(b, s); return e; };
   function loadWall() {
     rpc('ship_wall').then((w) => {
       const rows = (w && Array.isArray(w.list) ? w.list : []).filter((x) => x && x.no && x.id).sort((a, b) => a.no - b.no);
       const kids = rows.map((x) => li(seatNo(x.no), x.src === 'yt' ? `${x.id} · 유튜브` : '@' + x.id));
-      if (rows.length <= 1) kids.push(li('', '아직 스스로 건 탑승객이 없어.', true));
+      if (rows.length <= 1) kids.push(li('', '아직 스스로 새긴 탑승객이 없어.', true));
       plates.replaceChildren(...kids);
-    }).catch(() => plates.replaceChildren(li('', '벽을 못 불러왔어.', true)));
+    }).catch(() => plates.replaceChildren(li('', '명판을 못 불러왔어.', true)));
   }
   loadWall();
 
