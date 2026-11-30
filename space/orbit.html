@@ -130,7 +130,7 @@
 
 <script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=3"></script>
-<script src="dwk-account.js?v=10"></script>
+<script src="dwk-account.js?v=11"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -404,8 +404,10 @@ function resetShip() {
   state = 'ready';
 }
 
+let playStartMs = 0;
 function startGame() {
   ensureAudio();
+  playStartMs = Date.now();
   score = 0; combo = 0; lives = 3; stageIdx = 0;
   $('startOv').classList.add('hidden');
   $('endOv').classList.add('hidden');
@@ -456,7 +458,8 @@ function gameOver() {
   try { window.dwkT?.gameEnd?.('orbit', { score, stage: stageIdx + 1 }); } catch {}
   (async () => {
     try {
-      if (window.DWKAccount?.recordScore) await window.DWKAccount.recordScore('orbit', score);
+      const durSec = playStartMs ? Math.max(1, Math.round((Date.now() - playStartMs) / 1000)) : 0;
+      if (window.DWKAccount?.recordScore) await window.DWKAccount.recordScore('orbit', score, durSec);
       else if (window.DWKAccount?.isLinked?.()) await window.DWKAccount.sync('game');
       if (window.DWKAccount?.fetchLeaderboard) renderEndRank(await window.DWKAccount.fetchLeaderboard(3));
     } catch {}

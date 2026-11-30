@@ -175,8 +175,9 @@
     };
   }
 
-  function recordScore(game, score) {
-    const sc = Math.min(999999, Math.max(0, Math.floor(Number(score) || 0)));
+  async function recordScore(game, score, durationSec = 0) {
+    const cap = game === 'warp' ? 40000 : 80000;
+    const sc = Math.min(cap, Math.max(0, Math.floor(Number(score) || 0)));
     const keyAll = game === 'warp' ? 'dwk_best_warp' : 'dwk_best_orbit';
     const keyWk = game === 'warp' ? 'dwk_week_warp' : 'dwk_week_orbit';
     const prevAll = Number(ls.get(keyAll) || 0) || 0;
@@ -184,8 +185,25 @@
     const lw = localWeekScores();
     const prevWk = game === 'warp' ? lw.warp : lw.orbit;
     if (sc > prevWk) ls.set(keyWk, String(sc));
-    if (linkedProv()) return sync('game').catch(() => ({ ok: false }));
-    return Promise.resolve({ ok: true, local: true });
+    if (!linkedProv() || sc <= 0) return { ok: true, local: true };
+    try {
+      const c = await sb();
+      const { data, error } = await c.rpc('submit_challenge_score', {
+        p_game: game,
+        p_score: sc,
+        p_duration_sec: Math.max(0, Math.round(Number(durationSec) || 0)),
+      });
+      if (!error && data && data.ok) {
+        if (data.best_orbit > 0) ls.set('dwk_best_orbit', String(data.best_orbit));
+        if (data.best_warp > 0) ls.set('dwk_best_warp', String(data.best_warp));
+        if (data.week_orbit > 0) ls.set('dwk_week_orbit', String(data.week_orbit));
+        if (data.week_warp > 0) ls.set('dwk_week_warp', String(data.week_warp));
+      }
+      await sync('game').catch(() => {});
+      return data || { ok: !error };
+    } catch (e) {
+      return { ok: false };
+    }
   }
 
   async function saveProfile({ nickname, ig_handle, ig_public }) {
@@ -203,41 +221,15 @@
       const c = await sb();
       const { data: { session } } = await c.auth.getSession();
       if (!session || session.user.is_anonymous) return { ok: false, msg: '먼저 로그인해 줘.' };
-      const uid = session.user.id;
-      const { data: prev } = await c.from('user_profiles')
-        .select('best_orbit,best_warp,week_key,week_orbit,week_warp,display_name')
-        .eq('uid', uid)
-        .maybeSingle();
-      const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
-      const locWarp = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
-      const lw = localWeekScores();
-      const sameWeek = !!(prev && prev.week_key === lw.week_key);
-      const wkOrbit = Math.max(lw.orbit, sameWeek ? (Number(prev.week_orbit) || 0) : 0);
-      const wkWarp = Math.max(lw.warp, sameWeek ? (Number(prev.week_warp) || 0) : 0);
-      const payload = {
-        uid,
-        provider: linkedProvKey() || 'unknown',
-        display_name: safeDisplayName(session.user) || (prev && prev.display_name) || null,
-        nickname: nk.value,
-        ig_handle: ig.value,
-        ig_public: pub,
-        best_orbit: Math.max(locOrbit, Number((prev && prev.best_orbit) || 0) || 0),
-        best_warp: Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0),
-        week_key: lw.week_key,
-        week_orbit: wkOrbit,
-        week_warp: wkWarp,
-        age_14_ok: true,
-        last_seen_at: new Date().toISOString(),
-      };
-      const { error } = await c.from('user_profiles').upsert(payload);
-      if (error) {
-        if (error.code === '23505' || /unique/i.test(error.message || '')) {
-          return { ok: false, msg: '이미 다른 계정에서 공개 연동 중인 인스타 아이디야.' };
-        }
-        return { ok: false, msg: '프로필 저장에 실패했어. 잠시 뒤 다시 눌러 줘.' };
-      }
-      const savedObj = setCachedProfile(payload);
-      track('acct_profile', { has_nick: !!nk.value, ig_public: pub });
+      const { data, error } = await c.rpc('save_my_profile', {
+        p_nickname: nk.value,
+        p_ig_handle: ig.value,
+        p_ig_public: pub,
+      });
+      if (error) return { ok: false, msg: '프로필 저장에 실패했어. 잠시 뒤 다시 눌러 줘.' };
+      if (!data || !data.ok) return { ok: false, msg: (data && data.msg) || '프로필 저장에 실패했어.' };
+      const savedObj = setCachedProfile({ nickname: data.nickname, ig_handle: data.ig_handle, ig_public: data.ig_public });
+      track('acct_profile', { has_nick: !!data.nickname, ig_public: !!data.ig_public });
       window.dispatchEvent(new CustomEvent('dwk-profile-updated', { detail: savedObj }));
       return { ok: true, profile: savedObj };
     } catch (e) {
@@ -247,44 +239,34 @@
 
   async function syncProfile(c, session, extra) {
     try {
-      const uid = session.user.id;
-      const { data: prev } = await c.from('user_profiles')
-        .select('best_orbit,best_warp,week_key,week_orbit,week_warp,display_name,nickname,ig_handle,ig_public,seat_no')
-        .eq('uid', uid)
-        .maybeSingle();
-      const locOrbit = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
-      const locWarp = Math.min(999999, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
-      const bestOrbit = Math.max(locOrbit, Number((prev && prev.best_orbit) || 0) || 0);
-      const bestWarp = Math.max(locWarp, Number((prev && prev.best_warp) || 0) || 0);
-      if (bestOrbit > locOrbit) ls.set('dwk_best_orbit', String(bestOrbit));
-      if (bestWarp > locWarp) ls.set('dwk_best_warp', String(bestWarp));
-      const lw = localWeekScores();
-      const sameWeek = !!(prev && prev.week_key === lw.week_key);
-      const wkOrbit = Math.max(lw.orbit, sameWeek ? (Number(prev.week_orbit) || 0) : 0);
-      const wkWarp = Math.max(lw.warp, sameWeek ? (Number(prev.week_warp) || 0) : 0);
-      if (wkOrbit > lw.orbit) ls.set('dwk_week_orbit', String(wkOrbit));
-      if (wkWarp > lw.warp) ls.set('dwk_week_warp', String(wkWarp));
-      const payload = {
-        uid,
-        provider: linkedProvKey() || 'unknown',
-        display_name: safeDisplayName(session.user) || (prev && prev.display_name) || null,
-        best_orbit: bestOrbit,
-        best_warp: bestWarp,
-        week_key: lw.week_key,
-        week_orbit: wkOrbit,
-        week_warp: wkWarp,
-        age_14_ok: true,
-        last_seen_at: new Date().toISOString(),
-      };
       const savedPass = parse(ls.get('dwk_pass_saved') || 'null');
-      if (savedPass && typeof savedPass === 'object') {
-        if (savedPass.ig && !(prev && prev.ig_public)) payload.ig_handle = String(savedPass.ig).slice(0, 40);
-        if (savedPass.yt) payload.yt_handle = String(savedPass.yt).slice(0, 80);
-        if (savedPass.seat) payload.seat_no = Number(savedPass.seat) || null;
+      const passIg = (extra && extra.ig_handle) || (savedPass && savedPass.ig) || null;
+      const passYt = (extra && extra.yt_handle) || (savedPass && savedPass.yt) || null;
+      const { data } = await c.rpc('touch_my_profile', {
+        p_provider: linkedProvKey() || 'unknown',
+        p_display_name: safeDisplayName(session.user) || null,
+        p_ig_handle: passIg ? String(passIg).slice(0, 40) : null,
+        p_yt_handle: passYt ? String(passYt).slice(0, 80) : null,
+      });
+      if (!data || !data.ok) return;
+      const locOrbit = Math.min(80000, Math.max(0, Number(ls.get('dwk_best_orbit') || 0) || 0));
+      const locWarp = Math.min(40000, Math.max(0, Number(ls.get('dwk_best_warp') || 0) || 0));
+      if (data.best_orbit > locOrbit) ls.set('dwk_best_orbit', String(data.best_orbit));
+      if (data.best_warp > locWarp) ls.set('dwk_best_warp', String(data.best_warp));
+      const lw = localWeekScores();
+      const sameWeek = data.week_key === lw.week_key;
+      const srvWkO = sameWeek ? (Number(data.week_orbit) || 0) : 0;
+      const srvWkW = sameWeek ? (Number(data.week_warp) || 0) : 0;
+      if (srvWkO > lw.orbit) ls.set('dwk_week_orbit', String(srvWkO));
+      if (srvWkW > lw.warp) ls.set('dwk_week_warp', String(srvWkW));
+      // 로그인 전 이 기기에서 먼저 낸 기록이 있으면 1회 서버 검증 제출
+      if (lw.orbit > srvWkO && lw.orbit > 0) {
+        await c.rpc('submit_challenge_score', { p_game: 'orbit', p_score: lw.orbit, p_duration_sec: 120 }).catch(() => {});
       }
-      if (extra && typeof extra === 'object') Object.assign(payload, extra);
-      await c.from('user_profiles').upsert(payload);
-      if (prev) setCachedProfile(prev);
+      if (lw.warp > srvWkW && lw.warp > 0) {
+        await c.rpc('submit_challenge_score', { p_game: 'warp', p_score: lw.warp, p_duration_sec: 180 }).catch(() => {});
+      }
+      setCachedProfile(data);
     } catch (e) { /* user_profiles 미적용 환경에서도 vault 동기화는 정상 동작 */ }
   }
 
