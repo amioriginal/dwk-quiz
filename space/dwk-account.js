@@ -175,6 +175,19 @@
     };
   }
 
+  // 판 번호 — 서버가 판 시작 시각을 잰다(2026-12-01 보안 v2). 브라우저가 신고하던 플레이 시간은 더 이상 믿지 않는다.
+  const RUNS = {};
+  async function startRun(game) {
+    if (game !== 'orbit' && game !== 'warp') return null;
+    RUNS[game] = null;
+    try {
+      const c = await sb();
+      const { data } = await c.rpc('start_run', { p_game: game });
+      if (data && data.ok && data.id) RUNS[game] = data.id;
+    } catch (e) { /* 연결이 안 되면 이번 판은 이 기기에만 기록 */ }
+    return RUNS[game];
+  }
+
   async function recordScore(game, score, durationSec = 0) {
     const cap = game === 'warp' ? 40000 : 80000;
     const sc = Math.min(cap, Math.max(0, Math.floor(Number(score) || 0)));
@@ -185,14 +198,16 @@
     const lw = localWeekScores();
     const prevWk = game === 'warp' ? lw.warp : lw.orbit;
     if (sc > prevWk) ls.set(keyWk, String(sc));
-    if (!linkedProv() || sc <= 0) return { ok: true, local: true };
+    const runId = RUNS[game]; RUNS[game] = null; // 한 판에 한 번만 쓴다
+    if (!linkedProv() || sc <= 0) {
+      // 로그인 전: 이번 주 최고 기록이면 판 번호를 남겨 두었다가 로그인 뒤 한 번 올린다(dwk_ 접두어가 아니라 금고 동기화 대상이 아님)
+      if (runId && sc > prevWk) ls.set('dwkrun_' + game, JSON.stringify({ id: runId, score: sc, wk: lw.week_key }));
+      return { ok: true, local: true };
+    }
+    if (!runId) return { ok: false, local: true, code: 'no_run' };
     try {
       const c = await sb();
-      const { data, error } = await c.rpc('submit_challenge_score', {
-        p_game: game,
-        p_score: sc,
-        p_duration_sec: Math.max(0, Math.round(Number(durationSec) || 0)),
-      });
+      const { data, error } = await c.rpc('submit_run_score', { p_run: runId, p_score: sc });
       if (!error && data && data.ok) {
         if (data.best_orbit > 0) ls.set('dwk_best_orbit', String(data.best_orbit));
         if (data.best_warp > 0) ls.set('dwk_best_warp', String(data.best_warp));
@@ -260,11 +275,15 @@
       if (srvWkO > lw.orbit) ls.set('dwk_week_orbit', String(srvWkO));
       if (srvWkW > lw.warp) ls.set('dwk_week_warp', String(srvWkW));
       // 로그인 전 이 기기에서 먼저 낸 기록이 있으면 1회 서버 검증 제출
-      if (lw.orbit > srvWkO && lw.orbit > 0) {
-        await c.rpc('submit_challenge_score', { p_game: 'orbit', p_score: lw.orbit, p_duration_sec: 120 }).catch(() => {});
-      }
-      if (lw.warp > srvWkW && lw.warp > 0) {
-        await c.rpc('submit_challenge_score', { p_game: 'warp', p_score: lw.warp, p_duration_sec: 180 }).catch(() => {});
+      // 로그인 전 이 기기에서 낸 기록 → 그 판의 서버 판 번호로 1회 제출(서버가 판 시작 시각으로 검증)
+      let sent = 0;
+      for (const g of ['orbit', 'warp']) {
+        const pend = parse(ls.get('dwkrun_' + g) || 'null');
+        if (!pend || !pend.id || !(pend.score > 0)) continue;
+        if (sent) await new Promise((r) => setTimeout(r, 3200)); // 서버 3초 간격 규칙
+        await c.rpc('submit_run_score', { p_run: pend.id, p_score: pend.score }).catch(() => {});
+        try { localStorage.removeItem('dwkrun_' + g); } catch (e) {}
+        sent++;
       }
       setCachedProfile(data);
     } catch (e) { /* user_profiles 미적용 환경에서도 vault 동기화는 정상 동작 */ }
@@ -716,6 +735,7 @@
     getProfile,
     saveProfile,
     recordScore,
+    startRun,
     kstWeekKey,
     fetchLeaderboard,
     fetchStartStats,

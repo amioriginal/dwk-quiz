@@ -118,7 +118,7 @@
 
 <script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=3"></script>
-<script src="dwk-account.js?v=11"></script>
+<script src="dwk-account.js?v=13"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -302,6 +302,7 @@ let playStartMs = 0;
 function startGame() {
   ensureAudio();
   playStartMs = Date.now();
+  window.DWKAccount?.startRun?.('warp'); // 서버가 판 시작 시각을 잰다(보안 v2)
   clearEntities();
   shipX = 0; targetX = 0; speed = 30; dist = 0; bonus = 0; coreCombo = 0;
   spawnTimer = 0.4; coreTimer = 0.8; shake = 0;

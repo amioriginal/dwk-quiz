@@ -130,7 +130,7 @@
 
 <script src="data.js?v=17"></script>
 <script src="dwk-track.js?v=3"></script>
-<script src="dwk-account.js?v=11"></script>
+<script src="dwk-account.js?v=13"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -408,6 +408,7 @@ let playStartMs = 0;
 function startGame() {
   ensureAudio();
   playStartMs = Date.now();
+  window.DWKAccount?.startRun?.('orbit'); // 서버가 판 시작 시각을 잰다(보안 v2)
   score = 0; combo = 0; lives = 3; stageIdx = 0;
   $('startOv').classList.add('hidden');
   $('endOv').classList.add('hidden');
