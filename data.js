@@ -5,7 +5,7 @@
 //   정답은 영상 자막에 실제로 나온 문장만 쓴다(스포 = 그 편을 본 사람만 아는 것).
 window.QUIZ_DATA = [
   {
-    no: '13편', title: '스키장 · 찜질방 · 모래 해변', cover: 'ep13', reel: 'https://www.instagram.com/dontwannaknow.kr/',
+    no: '13편', title: '스키장 · 찜질방 · 모래 해변', cover: 'ep13', reel: 'https://www.instagram.com/reel/DgZ0Vo-hvEL/',
     qs: [
       { img: 'p13_1', q: '스키장 행성. 여기 눈은 왜 조심해야 해?', a: '작은 소리에도 미끄러져', w: ['밤마다 녹아내려', '발자국을 따라와'] },
       { img: 'p13_1', q: '그래서 스키장 행성 사람들은 어떻게 살아?', a: '다들 속삭이면서 살아', w: ['다들 산장에만 숨어 살아', '다들 스키를 안 타고 살아'] },
