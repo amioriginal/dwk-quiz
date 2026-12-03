@@ -189,15 +189,29 @@
       const old = document.getElementById('waitPop');
       if (old) old.remove();
       const closePop = () => { const o = document.getElementById('waitPop'); if (o) o.remove(); };
+      const upBtn = h('button', { class: 'wp-btn', type: 'button' }, '3초 로그인하고 무료 업그레이드');
+      upBtn.addEventListener('click', () => {
+        closePop();
+        const A = window.DWKAccount;
+        if (A && A.isLinked && A.isLinked()) {
+          location.href = 'pass.html';
+          return;
+        }
+        try { localStorage.setItem('dwk_t_upgrade_pending', JSON.stringify({ ig: ls.get('pass_id', '') || null, at: Date.now() })); } catch (e) {}
+        if (A && A.open) A.open('', '3초 로그인하고 퍼스트클래스 무료 업그레이드');
+        else location.href = 'pass.html';
+      });
+      const closeBtn = h('button', { class: 'wp-btn ghost', type: 'button' }, '닫기');
+      closeBtn.addEventListener('click', closePop);
       const card = h('div', { class: 'wait-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': '좌석 선택 오픈 안내' },
         h('p', { class: 'ey' }, '02 탑승 · 퍼스트클래스 좌석'),
         h('h3', {}, '좌석 선택은 곧 열려'),
         h('p', {}, '퍼스트클래스 탑승자만 360° 좌석을 고를 수 있어.'),
         h('p', {}, '일반석이어도 3초 로그인하면 바로 무료 업그레이드돼.'),
-        h('a', { class: 'wp-btn', href: 'pass.html' }, '내 탑승권 확인하기 →'),
-        h('button', { class: 'wp-btn ghost', type: 'button' }, '닫기')
+        upBtn,
+        h('a', { class: 'wp-btn ghost', href: 'pass.html' }, '내 탑승권 확인하기'),
+        closeBtn
       );
-      card.querySelector('button').addEventListener('click', closePop);
       const bg = h('div', { class: 'wait-pop-back', id: 'waitPop' }, card);
       bg.addEventListener('click', (e) => { if (e.target === bg) closePop(); });
       document.body.append(bg);

@@ -480,6 +480,14 @@
       ls.set('dwk_mkt_pending', '');
       await saveConsent(pm === '1').catch(() => {});
     }
+    try {
+      const up = JSON.parse(ls.get('dwk_t_upgrade_pending') || 'null');
+      if (up && (Date.now() - (up.at || 0) <= 30 * 60 * 1000)) {
+        const c = await sb();
+        const { data, error } = await c.rpc('upgrade_my_class', { p_ig_handle: up.ig || null });
+        if (!error && data && data.ok) localStorage.removeItem('dwk_t_upgrade_pending');
+      }
+    } catch (e) {}
     refresh();
     toast(r.ok ? (r.got ? `이전 기록 ${r.got}개를 불러왔어` : '로그인 완료 · 이제 기록이 자동 저장돼') : '로그인은 됐지만 저장에 실패했어. 다시 동기화해 줘.');
     window.dispatchEvent(new CustomEvent('dwk-login', { detail: { mode, ok: !!r.ok } }));
