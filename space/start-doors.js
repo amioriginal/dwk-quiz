@@ -225,14 +225,13 @@
       const old = document.getElementById('waitPop');
       if (old) old.remove();
       const closePop = () => { const o = document.getElementById('waitPop'); if (o) o.remove(); };
-      const closeBtn = h('button', { class: 'wp-btn ghost', type: 'button' }, '닫기');
+      const closeBtn = h('button', { class: 'wp-btn', type: 'button' }, '확인');
       closeBtn.addEventListener('click', closePop);
       const card = h('div', { class: 'wait-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': '우주선 회의실 오픈 안내' },
         h('p', { class: 'ey' }, '우주선 회의실'),
         h('h3', {}, '우주선 회의실은 준비 중이야'),
         h('p', {}, '탑승객끼리 실시간 짐칸 심사와 회의를 하는 공간이야.'),
-        h('p', {}, '곧 열릴 예정이니 먼저 내 탑승권을 확인해 둬.'),
-        h('a', { class: 'wp-btn', href: 'pass.html' }, '내 탑승권 확인하기'),
+        h('p', {}, '곧 열릴 예정이야.'),
         closeBtn
       );
       const bg = h('div', { class: 'wait-pop-back', id: 'waitPop' }, card);
