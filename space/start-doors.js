@@ -225,27 +225,14 @@
       const old = document.getElementById('waitPop');
       if (old) old.remove();
       const closePop = () => { const o = document.getElementById('waitPop'); if (o) o.remove(); };
-      const upBtn = h('button', { class: 'wp-btn', type: 'button' }, '3초 로그인하고 미리 대기하기');
-      upBtn.addEventListener('click', () => {
-        closePop();
-        const A = window.DWKAccount;
-        if (A && A.isLinked && A.isLinked()) {
-          location.href = 'pass.html';
-          return;
-        }
-        try { localStorage.setItem('dwk_t_upgrade_pending', JSON.stringify({ ig: ls.get('pass_id', '') || null, at: Date.now() })); } catch (e) {}
-        if (A && A.open) A.open('', '3초 로그인하고 우주선 회의실 대기하기');
-        else location.href = 'pass.html';
-      });
       const closeBtn = h('button', { class: 'wp-btn ghost', type: 'button' }, '닫기');
       closeBtn.addEventListener('click', closePop);
       const card = h('div', { class: 'wait-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': '우주선 회의실 오픈 안내' },
-        h('p', { class: 'ey' }, '02 탑승 · 우주선 회의실'),
-        h('h3', {}, '우주선 회의실은 곧 열려'),
-        h('p', {}, '탑승객끼리 실시간 짐칸 심사와 회의를 할 수 있어.'),
-        h('p', {}, '미리 로그인해 두면 문이 열릴 때 바로 입장할 수 있어.'),
-        upBtn,
-        h('a', { class: 'wp-btn ghost', href: 'pass.html' }, '내 탑승권 확인하기'),
+        h('p', { class: 'ey' }, '우주선 회의실'),
+        h('h3', {}, '우주선 회의실은 준비 중이야'),
+        h('p', {}, '탑승객끼리 실시간 짐칸 심사와 회의를 하는 공간이야.'),
+        h('p', {}, '곧 열릴 예정이니 먼저 내 탑승권을 확인해 둬.'),
+        h('a', { class: 'wp-btn', href: 'pass.html' }, '내 탑승권 확인하기'),
         closeBtn
       );
       const bg = h('div', { class: 'wait-pop-back', id: 'waitPop' }, card);
