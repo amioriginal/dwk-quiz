@@ -26,6 +26,18 @@
     finally { clearTimeout(t); }
   };
   const rpc = (fn, body) => call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body || {}) });
+  // 로그인 상태면 auth.uid()가 실린 RPC로 호출해 본인 커스텀 짐·역할을 받는다
+  const shipPass = async (id) => {
+    try {
+      const A = window.DWKAccount;
+      if (A && A.isLinked && A.isLinked() && A.client) {
+        const c = await A.client();
+        const { data, error } = await c.rpc('ship_pass', { p_id: id });
+        if (!error && data) return data;
+      }
+    } catch (e) { /* 폴백 */ }
+    return rpc('ship_pass', { p_id: id });
+  };
   const ID_RE = /^[a-z0-9._]{1,30}$/;
   const clean = (v) => {
     let s = String(v || '').trim().toLowerCase();
@@ -54,9 +66,10 @@
   $('srcYt').addEventListener('click', () => mode !== 'yt' && setMode('yt'));
 
   // ── 탑승권 ──
-  const ticket = $('ticket'), tSeat = $('tSeat'), tClass = $('tClass'), tBag = $('tBag'), tNote = $('tNote'), tMeta = $('tMeta'), tShare = $('tShare'), tActs = $('tActs'), wallBtn = $('wallJoin'), saveBtn = $('saveCard'), copyBtn = $('copyLine');
+  const ticket = $('ticket'), tSeat = $('tSeat'), tClass = $('tClass'), tBag = $('tBag'), tRole = $('tRole'), tNote = $('tNote'), tMeta = $('tMeta'), tShare = $('tShare'), tActs = $('tActs'), wallBtn = $('wallJoin'), saveBtn = $('saveCard'), copyBtn = $('copyLine'), editBoardBtn = $('editBoardBtn'), upgradeBtn = $('upgradeBtn');
   let cur = null; // { src: 'ig'|'yt', key: 아이디|채널 id }
-  let cardInfo = null; // { label, seat, cls, bag, srcLabel }
+  let cardInfo = null; // { label, seat, cls, bag, role, srcLabel }
+  let lastPass = null; // 최근 조회한 인스타 탑승권 원응답
   const setWall = (on) => {
     wallBtn.classList.toggle('done', !!on); wallBtn.disabled = !!on;
     wallBtn.firstChild.textContent = on ? '명판에 새겨져 있어' : '명판에 내 아이디 새기기';
@@ -67,22 +80,30 @@
   const metaLi = (k, v) => { const e = document.createElement('li'); const b = document.createElement('b'); b.textContent = k; const s = document.createElement('span'); s.textContent = v; e.append(b, s); return e; };
   const clearTicket = () => {
     ticket.hidden = false; showErr(''); resetShareBtns();
-    ticket.classList.remove('pending'); tSeat.classList.remove('word'); tBag.hidden = true; tShare.hidden = true; tActs.hidden = true; tMeta.hidden = true; tMeta.replaceChildren(); cardInfo = null;
+    ticket.classList.remove('pending'); tSeat.classList.remove('word'); tBag.hidden = true; tRole.hidden = true; tShare.hidden = true; tActs.hidden = true; tMeta.hidden = true; tMeta.replaceChildren(); if (editBoardBtn) editBoardBtn.hidden = true; if (upgradeBtn) upgradeBtn.hidden = true; cardInfo = null; lastPass = null;
   };
   const render = (r, id) => {
     clearTicket();
+    lastPass = r;
     const list = md(r.list_as_of);
     const lastAt = r.list_at ? `${whenKo(r.list_at)}까지 팔로우한 사람` : (list ? `${list} 명단` : '');
+    const role = r.role || '탑승객';
     if (r.bag) { tBag.textContent = `챙긴 짐 · ${r.bag}`; tBag.hidden = false; }
     if (r.found && r.seat) {
       $('tLabel').textContent = `@${r.id} · 확정 좌석`;
       const no = seatNo(r.seat);
-      const cls = [r.seat === 1 ? '우리 배' : (r.first ? '퍼스트클래스' : '일반석'), r.followed_on && `${md(r.followed_on)} 탑승`].filter(Boolean).join(' · ');
+      const grade = r.seat === 1 ? '우리 배' : (r.first_upgraded ? '퍼스트클래스 · 업그레이드' : (r.first ? '퍼스트클래스' : '일반석'));
+      const cls = [grade, r.followed_on && `${md(r.followed_on)} 탑승`].filter(Boolean).join(' · ');
       tSeat.textContent = no;
       tClass.textContent = r.seat === 1 ? cls : `확정 · ${cls}`;
-      tNote.textContent = r.seat === 1 ? '돈워너노우호 그 자체야.' : `${r.list_at ? whenKo(r.list_at) + '까지' : (list ? list + ' 명단' : '')} 팔로우한 순서대로 새긴 번호야. 한 번 새긴 번호는 안 바뀌어.`;
-      cardInfo = { label: `@${r.id}`, seat: no, cls, bag: r.bag || '', srcLabel: '인스타그램' };
+      tRole.textContent = `역할 · ${role}`; tRole.hidden = false;
+      tNote.textContent = r.seat === 1 ? '돈워너노우호 그 자체야.'
+        : (!r.first ? '일반석(이코노미)이야. 3초 로그인하면 퍼스트클래스로 무료 업그레이드돼.'
+          : `${r.list_at ? whenKo(r.list_at) + '까지' : (list ? list + ' 명단' : '')} 팔로우한 순서대로 새긴 번호야. 한 번 새긴 번호는 안 바뀌어.`);
+      cardInfo = { label: `@${r.id}`, seat: no, cls, bag: r.bag || '', role, srcLabel: '인스타그램' };
       try { window.DWKAccount && window.DWKAccount.savePass({ ig: r.id, seat: r.seat }); } catch (e) {}
+      if (editBoardBtn) editBoardBtn.hidden = false;
+      if (upgradeBtn) upgradeBtn.hidden = !(r.seat > 10000 && !r.first);
       tShare.hidden = false;
       if (r.seat > 1) { setWall(r.on_wall); tActs.hidden = false; }
       return;
@@ -109,7 +130,7 @@
     ticket.hidden = false; showErr(''); resetShareBtns();
     const at = (() => { const d = new Date(r.yt_as_of); if (isNaN(d)) return ''; const k = new Date(d.getTime() + 9 * 3600e3); return `${String(k.getUTCMonth() + 1).padStart(2, '0')}-${String(k.getUTCDate()).padStart(2, '0')} ${String(k.getUTCHours()).padStart(2, '0')}시`; })(); // 한국 시각(서버는 UTC)
     ticket.classList.remove('pending'); tMeta.hidden = true;
-    tSeat.classList.remove('word'); tBag.hidden = true; tShare.hidden = true; tActs.hidden = true; cardInfo = null;
+    tSeat.classList.remove('word'); tBag.hidden = true; tRole.hidden = true; tShare.hidden = true; tActs.hidden = true; if (editBoardBtn) editBoardBtn.hidden = true; cardInfo = null; lastPass = null;
     if (!r.found) {
       $('tLabel').textContent = q;
       tSeat.textContent = r.many ? '같은 이름이 여럿이야' : '명단 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
@@ -133,7 +154,7 @@
   // ── 한 줄 복사 + 탑승권 PNG 이미지 저장(기기 안 캔버스, 외부 요청 0) ──
   copyBtn.addEventListener('click', async () => {
     if (!cardInfo) return;
-    const line = [`돈워너노우호 ${cardInfo.seat}`, cardInfo.cls, cardInfo.bag && `챙긴 짐: ${cardInfo.bag}`].filter(Boolean).join(' · ');
+    const line = [`돈워너노우호 ${cardInfo.seat}`, cardInfo.cls, cardInfo.role && `역할: ${cardInfo.role}`, cardInfo.bag && `챙긴 짐: ${cardInfo.bag}`].filter(Boolean).join(' · ');
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(line);
       else { const ta = document.createElement('textarea'); ta.value = line; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -190,10 +211,14 @@
       // 등급·탑승일
       g.fillStyle = '#69e4ff'; g.font = '700 38px Pretendard, -apple-system, sans-serif';
       g.fillText(cardInfo.cls, x0 + 56, y0 + 486);
-      // 챙긴 짐
+      // 챙긴 짐 · 역할
       if (cardInfo.bag) {
         g.fillStyle = 'rgba(240,240,250,0.88)'; g.font = '500 34px Pretendard, -apple-system, sans-serif';
         g.fillText(`챙긴 짐 · ${cardInfo.bag}`, x0 + 56, y0 + 564);
+      }
+      if (cardInfo.role) {
+        g.fillStyle = 'rgba(240,240,250,0.88)'; g.font = '600 34px Pretendard, -apple-system, sans-serif';
+        g.fillText(`역할 · ${cardInfo.role}`, x0 + 56, y0 + (cardInfo.bag ? 624 : 564));
       }
       // 절취 점선
       g.strokeStyle = 'rgba(240,240,250,0.22)'; g.lineWidth = 2; g.setLineDash([12, 12]);
@@ -231,7 +256,7 @@
     if (!ID_RE.test(id)) { ticket.hidden = true; showErr('인스타 아이디는 영문 소문자·숫자·마침표·밑줄만 써.'); return; }
     $('idIn').value = id; $('go').disabled = true;
     try {
-      const r = await rpc('ship_pass', { p_id: id });
+      const r = await shipPass(id);
       if (!r || !r.ok) throw new Error('bad');
       cur = r.found ? { src: 'ig', key: r.id } : null; ls.set('pass_id', id); render(r, id);
     } catch (e) { ticket.hidden = true; showErr('지금 명단을 못 불러왔어. 잠시 뒤에 다시 찾아 줘.'); }
@@ -257,20 +282,244 @@
     live.hidden = false;
   }).catch(() => { /* 숫자를 못 받으면 줄을 안 보인다 */ });
 
-  // ── 탑승객 명판(옛 이름 좌석 벽 · 12-01 대표 「이름 바꿔」) ──
-  const plates = $('plates');
-  const li = (no, id, empty) => { const e = document.createElement('li'); if (empty) e.className = 'empty'; const b = document.createElement('b'); b.textContent = no; const s = document.createElement('span'); s.textContent = id; e.append(b, s); return e; };
+  // ── 탑승객 명판 + 짐칸 현황 탭(2026-12-04) ──
+  const plates = $('plates'), tabWall = $('tabWall'), tabCargo = $('tabCargo'), paneWall = $('paneWall'), paneCargo = $('paneCargo');
+  const li = (no, id, empty, extra) => {
+    const e = document.createElement('li'); if (empty) e.className = 'empty';
+    const b = document.createElement('b'); b.textContent = no;
+    const s = document.createElement('span'); s.textContent = id;
+    e.append(b, s);
+    if (extra) { const em = document.createElement('em'); em.textContent = extra; e.append(em); }
+    return e;
+  };
   function loadWall() {
     rpc('ship_wall').then((w) => {
       const rows = (w && Array.isArray(w.list) ? w.list : []).filter((x) => x && x.no && x.id).sort((a, b) => a.no - b.no);
-      const kids = rows.map((x) => li(seatNo(x.no), x.src === 'yt' ? `${x.id} · 유튜브` : '@' + x.id));
+      const kids = rows.map((x) => {
+        const meta = [x.role && x.role !== '탑승객' ? `역할 · ${x.role}` : '', x.bag ? `짐 · ${x.bag}` : ''].filter(Boolean).join(' / ');
+        return li(seatNo(x.no), x.src === 'yt' ? `${x.id} · 유튜브` : '@' + x.id, false, meta);
+      });
       if (rows.length <= 1) kids.push(li('', '아직 스스로 새긴 탑승객이 없어.', true));
       plates.replaceChildren(...kids);
     }).catch(() => plates.replaceChildren(li('', '명판을 못 불러왔어.', true)));
   }
+  let cargoState = { off: 0, q: '', matched: 0, loading: false };
+  function loadCargoSummary() {
+    rpc('ship_cargo_summary').then((c) => {
+      if (!c || !c.ok) return;
+      if (c.total > 0 && $('cargoTotal')) $('cargoTotal').textContent = nf(c.total);
+      if (c.total > 0 && $('cargoSub')) $('cargoSub').textContent = `지금까지 짐칸에 ${nf(c.total)}개(${nf(c.unique_cnt)}종류)의 짐이 실렸어. 아이디는 비공개야.`;
+    }).catch(() => {});
+  }
+  function loadCargoPage(reset) {
+    if (cargoState.loading) return;
+    if (reset) cargoState.off = 0;
+    cargoState.loading = true;
+    const moreBtn = $('cargoMore');
+    if (moreBtn) moreBtn.disabled = true;
+    rpc('ship_cargo_page', { p_offset: cargoState.off, p_limit: 50, p_q: cargoState.q }).then((p) => {
+      cargoState.loading = false;
+      if (!p || !p.ok) return;
+      const items = Array.isArray(p.items) ? p.items : [];
+      const rows = items.map((x, i) => {
+        const rank = cargoState.off + i + 1;
+        return li(cargoState.q ? `${rank}` : `${rank}위`, x.bag, false, `${nf(x.cnt)}명`);
+      });
+      const listEl = $('cargoAll');
+      if (reset) listEl.replaceChildren(...(rows.length ? rows : [li('', '찾는 짐이 없어.', true)]));
+      else listEl.append(...rows);
+      cargoState.off += items.length;
+      cargoState.matched = p.matched || 0;
+      if ($('cargoAllHead')) $('cargoAllHead').textContent = cargoState.q ? `검색 결과 (${nf(cargoState.matched)}종)` : `전체 짐칸 순위 (${nf(cargoState.matched)}종)`;
+      if (moreBtn) {
+        moreBtn.hidden = !p.has_more;
+        moreBtn.disabled = false;
+        moreBtn.textContent = `더 보기 (${nf(cargoState.off)} / ${nf(cargoState.matched)}종)`;
+      }
+    }).catch(() => {
+      cargoState.loading = false;
+      if (moreBtn) moreBtn.disabled = false;
+    });
+  }
+  const setWallTab = (which) => {
+    const isCargo = which === 'cargo';
+    if (tabWall) tabWall.setAttribute('aria-selected', String(!isCargo));
+    if (tabCargo) tabCargo.setAttribute('aria-selected', String(isCargo));
+    if (paneWall) paneWall.hidden = isCargo;
+    if (paneCargo) paneCargo.hidden = !isCargo;
+    if (isCargo && cargoState.off === 0) loadCargoPage(true);
+  };
+  if (tabWall) tabWall.addEventListener('click', () => setWallTab('wall'));
+  if (tabCargo) tabCargo.addEventListener('click', () => setWallTab('cargo'));
+  if ($('cargoMore')) $('cargoMore').addEventListener('click', () => loadCargoPage(false));
+  if ($('cargoSearch')) {
+    let st = 0;
+    $('cargoSearch').addEventListener('input', (e) => {
+      clearTimeout(st);
+      st = setTimeout(() => { cargoState.q = e.target.value.trim(); loadCargoPage(true); }, 250);
+    });
+  }
   loadWall();
+  loadCargoSummary();
+
+  // ── 짐 · 역할 바꾸기 시트(3초 로그인 · 새 직업은 data.js shipRoles에 한 줄 추가) ──
+  const ROLES = (D.world && Array.isArray(D.world.shipRoles) && D.world.shipRoles.length) ? D.world.shipRoles : ['탑승객', '짐검사원', '승무원'];
+  const bModal = $('boardModal'), roleChips = $('roleChips'), editBagIn = $('editBagIn'), bmAuth = $('bmAuth'), bmAll = $('bmAll'), bmAge = $('bmAge'), bmMkt = $('bmMkt'), bmOauth = $('bmOauth'), bmSaveBtn = $('bmSaveBtn'), bmErr = $('bmErr'), bmCloseBtn = $('bmCloseBtn');
+  if (bmAll && bmAge && bmMkt) {
+    bmAll.addEventListener('change', () => { bmAge.checked = bmAll.checked; bmMkt.checked = bmAll.checked; });
+    const syncBmAll = () => { bmAll.checked = bmAge.checked && bmMkt.checked; };
+    bmAge.addEventListener('change', syncBmAll);
+    bmMkt.addEventListener('change', syncBmAll);
+  }
+  let selRole = ROLES[0];
+  const setBmErr = (msg, ok) => { if (!bmErr) return; bmErr.classList.toggle('ok', !!ok); bmErr.textContent = msg || ''; };
+  const closeBoardModal = () => { if (bModal) bModal.hidden = true; };
+  const renderRoleChips = (picked) => {
+    selRole = ROLES.includes(picked) ? picked : ROLES[0];
+    if (!roleChips) return;
+    roleChips.replaceChildren(...ROLES.map((r) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bm-chip' + (r === selRole ? ' on' : '');
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(r === selRole));
+      b.textContent = r;
+      b.addEventListener('click', () => renderRoleChips(r));
+      return b;
+    }));
+  };
+  const submitBoarding = async (ig, bag, role) => {
+    const A = window.DWKAccount;
+    if (!A || !A.isLinked || !A.isLinked() || !A.client) return { ok: false, why: 'auth_required' };
+    try {
+      const c = await A.client();
+      const { data, error } = await c.rpc('save_my_boarding', {
+        p_bag: String(bag || '').trim(),
+        p_role: String(role || '탑승객').trim(),
+        p_ig_handle: ig || null,
+      });
+      if (error || !data || !data.ok) return { ok: false, why: (data && (data.code || data.why)) || (error && error.message) || 'err', msg: (data && data.msg) || '' };
+      return data;
+    } catch (e) { return { ok: false, why: 'net', msg: '' }; }
+  };
+  const errKo = (why, msg) => msg || ({
+    cooldown: '방금 바꿨어. 3초 뒤에 다시 눌러 줘.',
+    bad_bag: '챙길 짐은 최대 14자까지 적을 수 있어.',
+    blocked_bag: '짐에 넣을 수 없는 표현이야. 다시 적어 줘.',
+    bad_role: '역할을 다시 골라 줘.',
+    blocked_role: '역할을 다시 골라 줘.',
+    auth_required: '로그인이 필요해.',
+  }[why] || '저장에 실패했어. 잠시 뒤에 다시 눌러 줘.');
+  const openBoardModal = () => {
+    if (!bModal || !cur || cur.src !== 'ig') return;
+    setBmErr('');
+    renderRoleChips((lastPass && lastPass.role) || ROLES[0]);
+    if (editBagIn) editBagIn.value = (lastPass && lastPass.bag) ? String(lastPass.bag).slice(0, 14) : '';
+    const A = window.DWKAccount;
+    const linked = !!(A && A.isLinked && A.isLinked());
+    if (bmSaveBtn) { bmSaveBtn.hidden = !linked; bmSaveBtn.disabled = false; }
+    if (bmAuth) bmAuth.hidden = linked;
+    if (!linked && bmOauth && A && Array.isArray(A.providers) && A.labels) {
+      const btns = A.providers.map((p) => {
+        const L = A.labels[p]; if (!L) return null;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'bm-ob';
+        b.style.cssText = `background:${L.bg};color:${L.fg};border-color:${L.bg}`;
+        const ic = document.createElement('i'); ic.style.color = L.markColor; ic.textContent = L.mark;
+        b.append(ic, `${L.name}로 3초 로그인하고 바꾸기`);
+        b.addEventListener('click', async () => {
+          setBmErr('');
+          if (!(L.iabBlocked && A.inApp) && bmAge && !bmAge.checked) { setBmErr('필수 항목(만 14세 이상)에 동의해 줘.'); return; }
+          if (A.setPendingMarketing) A.setPendingMarketing(!!(bmMkt && bmMkt.checked));
+          ls.set('t_board_pending', { ig: cur.key, bag: editBagIn ? editBagIn.value.trim() : '', role: selRole, at: Date.now() });
+          b.disabled = true; setBmErr(`${L.name}로 이동 중…`);
+          try {
+            const res = await A.login(p, bmErr);
+            if (res && res.blocked) b.disabled = false;
+          } catch (x) { setBmErr('지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.'); b.disabled = false; }
+        });
+        return b;
+      }).filter(Boolean);
+      if (A.phoneOn && A.phoneBlock) {
+        btns.push(A.phoneBlock(bmAge, bmErr, async () => {
+          const r = await submitBoarding(cur.key, editBagIn ? editBagIn.value : '', selRole);
+          if (r.ok) { closeBoardModal(); find(cur.key); } else setBmErr(errKo(r.why, r.msg));
+        }, bmMkt));
+      }
+      if (A.emailOn && A.emailBlock) {
+        btns.push(A.emailBlock(bmAge, bmErr, async () => {
+          const r = await submitBoarding(cur.key, editBagIn ? editBagIn.value : '', selRole);
+          if (r.ok) { closeBoardModal(); find(cur.key); } else setBmErr(errKo(r.why, r.msg));
+        }, bmMkt));
+      }
+      bmOauth.replaceChildren(...btns);
+    }
+    bModal.hidden = false;
+  };
+  if (editBoardBtn) editBoardBtn.addEventListener('click', openBoardModal);
+  if (bmCloseBtn) bmCloseBtn.addEventListener('click', closeBoardModal);
+  if (bModal) bModal.addEventListener('click', (e) => { if (e.target === bModal) closeBoardModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bModal && !bModal.hidden) closeBoardModal(); });
+  if (bmSaveBtn) bmSaveBtn.addEventListener('click', async () => {
+    if (!cur || cur.src !== 'ig') return;
+    bmSaveBtn.disabled = true; setBmErr('저장하는 중…');
+    const r = await submitBoarding(cur.key, editBagIn ? editBagIn.value : '', selRole);
+    bmSaveBtn.disabled = false;
+    if (!r.ok) { setBmErr(errKo(r.why, r.msg)); return; }
+    setBmErr('탑승권에 바로 반영했어 ✓', true);
+    await find(cur.key);
+    setTimeout(closeBoardModal, 550);
+  });
+  const submitUpgrade = async (ig) => {
+    const A = window.DWKAccount;
+    if (!A || !A.isLinked || !A.isLinked() || !A.client) return { ok: false };
+    try {
+      const c = await A.client();
+      const { data, error } = await c.rpc('upgrade_my_class', { p_ig_handle: ig || null });
+      return (!error && data && data.ok) ? data : { ok: false };
+    } catch (e) { return { ok: false }; }
+  };
+  if (upgradeBtn) {
+    upgradeBtn.addEventListener('click', async () => {
+      if (!cur || cur.src !== 'ig') return;
+      const A = window.DWKAccount;
+      if (A && A.isLinked && A.isLinked()) {
+        upgradeBtn.disabled = true;
+        const r = await submitUpgrade(cur.key);
+        upgradeBtn.disabled = false;
+        if (r.ok) await find(cur.key);
+        else showErr('업그레이드에 실패했어. 잠시 뒤에 다시 눌러 줘.');
+        return;
+      }
+      ls.set('t_upgrade_pending', { ig: cur.key, at: Date.now() });
+      if (A && A.open) A.open('', '3초 로그인하고 퍼스트클래스 무료 업그레이드');
+    });
+  }
+  const resumePendingBoard = async () => {
+    const A = window.DWKAccount;
+    if (!A || !A.isLinked || !A.isLinked()) return;
+    const up = ls.get('t_upgrade_pending', null);
+    if (up && up.ig && (Date.now() - (up.at || 0) <= 30 * 60 * 1000)) {
+      const ur = await submitUpgrade(up.ig);
+      if (ur.ok) {
+        try { localStorage.removeItem('dwk_t_upgrade_pending'); } catch (e) {}
+        setMode('ig', true); idIn.value = up.ig; await find(up.ig);
+      }
+    }
+    const pend = ls.get('t_board_pending', null);
+    if (!pend || !pend.ig || (Date.now() - (pend.at || 0) > 30 * 60 * 1000)) return;
+    const r = await submitBoarding(pend.ig, pend.bag, pend.role);
+    if (r.ok) {
+      try { localStorage.removeItem('dwk_t_board_pending'); } catch (e) {}
+      setMode('ig', true); idIn.value = pend.ig; await find(pend.ig);
+    }
+  };
+  window.addEventListener('dwk-login', () => {
+    resumePendingBoard().then(() => {
+      if (cur && cur.src === 'ig') find(cur.key);
+    });
+  });
 
   setMode(mode, true);
   const saved = mode === 'yt' ? ls.get('pass_yt', '') : ls.get('pass_id', '');
   if (saved && (mode === 'yt' || ID_RE.test(saved))) { idIn.value = saved; find(saved); }
+  resumePendingBoard();
 })();

@@ -17,6 +17,10 @@
     ? ['kakao', 'google']
     : (W.providers || []).filter((p) => LABEL[p]);
   if (!PROV.length || cfg.type !== 'supabase' || !cfg.url || !cfg.anonKey) return;
+  // 이메일 6자리 인증 로그인(2026-11-30 대표 A안) — 공개 발송용 SMTP 연결 전에는 data.js world.emailLogin=false 로 숨김
+  const EMAIL_ON = PREVIEW || W.emailLogin === true;
+  const PHONE_ON = PREVIEW || W.phoneLogin === true;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const REF = (cfg.url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1] || '';
   const SKEY = 'sb-' + REF + '-auth-token';
@@ -350,16 +354,149 @@
     const c = await sb();
     const { data: { session } } = await c.auth.getSession();
     track('acct_go', { p, has: !!session, anon: !!(session && session.user.is_anonymous) });
+    const sbP = (LABEL[p] && LABEL[p].sbProv) || p;
     const r = session
-      ? await c.auth.linkIdentity({ provider: p, options: oauthOpts(p, 'link') })
-      : await c.auth.signInWithOAuth({ provider: p, options: oauthOpts(p, 'in') });
+      ? await c.auth.linkIdentity({ provider: sbP, options: oauthOpts(p, 'link') })
+      : await c.auth.signInWithOAuth({ provider: sbP, options: oauthOpts(p, 'in') });
     if (r.error) throw r.error;
   }
   async function switchTo(p) {
     const c = await sb();
     await c.auth.signOut({ scope: 'local' });
-    const r = await c.auth.signInWithOAuth({ provider: p, options: oauthOpts(p, 'in') });
+    const sbP = (LABEL[p] && LABEL[p].sbProv) || p;
+    const r = await c.auth.signInWithOAuth({ provider: sbP, options: oauthOpts(p, 'in') });
     if (r.error) throw r.error;
+  }
+
+  // ── 휴대폰 SMS 6자리 일반 가입 (아이폰 autocomplete="one-time-code" + 갤럭시 WebOTP 자동완성) ──
+  const cleanKrPhone = (raw) => {
+    const d = String(raw || '').replace(/\D/g, '');
+    if (/^01[016789]\d{7,8}$/.test(d)) return '+82' + d.slice(1);
+    if (/^821[016789]\d{7,8}$/.test(d)) return '+' + d;
+    return '';
+  };
+  async function phoneStart(rawPhone) {
+    const phone = cleanKrPhone(rawPhone);
+    if (!phone) return { ok: false, msg: '휴대폰 번호(010-0000-0000)를 정확히 넣어 줘.' };
+    if (PREVIEW) return { ok: true, phone, preview: true };
+    try {
+      const c = await sb();
+      const { error } = await c.auth.signInWithOtp({ phone });
+      if (error) {
+        const m = String(error.message || '');
+        if (/rate|seconds|too many/i.test(m)) return { ok: false, msg: '잠시 뒤 다시 시도해 줘. (요청이 너무 잦아)' };
+        return { ok: false, msg: '문자를 보내지 못했어. 잠시 뒤 다시 시도해 줘.' };
+      }
+      track('acct_sms_send', {});
+      return { ok: true, phone };
+    } catch (x) {
+      return { ok: false, msg: '지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.' };
+    }
+  }
+  async function phoneVerify(rawPhone, code) {
+    const phone = cleanKrPhone(rawPhone);
+    const t = String(code || '').replace(/\D/g, '');
+    if (!phone) return { ok: false, msg: '휴대폰 번호를 다시 확인해 줘.' };
+    if (t.length < 6) return { ok: false, msg: '문자로 받은 숫자 6자리를 넣어 줘.' };
+    if (PREVIEW) return { ok: true, preview: true };
+    try {
+      const c = await sb();
+      const { error } = await c.auth.verifyOtp({ phone, token: t, type: 'sms' });
+      if (error) return { ok: false, msg: '인증번호가 맞지 않거나 시간이 지났어. 다시 받아 줘.' };
+      track('acct_sms_ok', {});
+      await afterLogin('sms');
+      return { ok: true };
+    } catch (x) {
+      return { ok: false, msg: '지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.' };
+    }
+  }
+  function listenWebOtp(codeIn, onAuto) {
+    if (!('OTPCredential' in window) || !navigator.credentials || !navigator.credentials.get) return null;
+    const ac = new AbortController();
+    navigator.credentials.get({ otp: { transport: ['sms'] }, signal: ac.signal })
+      .then((otp) => {
+        if (otp && otp.code && document.body.contains(codeIn)) {
+          codeIn.value = String(otp.code).replace(/\D/g, '').slice(0, 6);
+          if (typeof onAuto === 'function') onAuto(codeIn.value);
+        }
+      }).catch(() => {});
+    return ac;
+  }
+
+  // ── 이메일 6자리 인증 (카카오·구글 없는 사람용) ──
+  async function emailStart(email) {
+    const e = String(email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(e)) return { ok: false, msg: '이메일 주소를 다시 확인해 줘.' };
+    if (PREVIEW) return { ok: true, preview: true };
+    try {
+      const c = await sb();
+      const { error } = await c.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true, emailRedirectTo: back('in') } });
+      if (error) {
+        const m = String(error.message || '');
+        if (/rate|seconds|too many/i.test(m)) return { ok: false, msg: '잠시 뒤 다시 시도해 줘. (요청이 너무 잦아)' };
+        return { ok: false, msg: '인증번호를 보내지 못했어. 잠시 뒤 다시 시도해 줘.' };
+      }
+      track('acct_email_send', {});
+      return { ok: true };
+    } catch (x) {
+      return { ok: false, msg: '지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.' };
+    }
+  }
+
+  async function emailVerify(email, code) {
+    const e = String(email || '').trim().toLowerCase();
+    const t = String(code || '').replace(/\D/g, '');
+    if (t.length < 6) return { ok: false, msg: '메일로 받은 숫자 6자리를 넣어 줘.' };
+    if (PREVIEW) return { ok: true, preview: true };
+    try {
+      const c = await sb();
+      const { error } = await c.auth.verifyOtp({ email: e, token: t, type: 'email' });
+      if (error) return { ok: false, msg: '인증번호가 맞지 않거나 시간이 지났어. 다시 받아 줘.' };
+      track('acct_email_ok', {});
+      await afterLogin('email');
+      return { ok: true };
+    } catch (x) {
+      return { ok: false, msg: '지금은 연결이 안 돼. 잠시 뒤 다시 시도해 줘.' };
+    }
+  }
+
+  async function saveConsent(mkt) {
+    if (PREVIEW) return { ok: true, marketing_opt_in: !!mkt };
+    try {
+      const c = await sb();
+      const { data: { session } } = await c.auth.getSession();
+      if (!session || session.user.is_anonymous) return { ok: false };
+      const { data, error } = await c.rpc('save_my_consent', { p_marketing: !!mkt });
+      if (error || !data || !data.ok) return { ok: false };
+      return data;
+    } catch (e) { return { ok: false }; }
+  }
+  function setPendingMarketing(v) { ls.set('dwk_mkt_pending', v ? '1' : '0'); }
+
+  async function afterLogin(mode) {
+    const r = await sync(mode || 'return').catch(() => ({ ok: false }));
+    const pm = ls.get('dwk_mkt_pending');
+    if (pm === '1' || pm === '0') {
+      ls.set('dwk_mkt_pending', '');
+      await saveConsent(pm === '1').catch(() => {});
+    }
+    refresh();
+    toast(r.ok ? (r.got ? `이전 기록 ${r.got}개를 불러왔어` : '로그인 완료 · 이제 기록이 자동 저장돼') : '로그인은 됐지만 저장에 실패했어. 다시 동기화해 줘.');
+    window.dispatchEvent(new CustomEvent('dwk-login', { detail: { mode, ok: !!r.ok } }));
+    return r;
+  }
+
+  // 다른 화면(좌석 선택 등)이 자기 시트 안에서 바로 쓰는 로그인 입구
+  async function login(p, errEl) {
+    const L = LABEL[p];
+    if (!L) throw new Error('unknown provider');
+    if (L.iabBlocked && IAB) {
+      const fake = { checked: true, focus() {} };
+      showIabPopup(fake, errEl || { textContent: '' });
+      return { blocked: true };
+    }
+    await go(p);
+    return { ok: true };
   }
 
   // ── SpaceX/NASA 미니멀 로그인 시트 CSS ──
@@ -370,7 +507,7 @@
 .dwa *{box-sizing:border-box}
 .dwa-ey{margin:0 0 6px;font-size:10px;font-weight:600;letter-spacing:.14em;color:rgba(240,240,250,.45)}
 .dwa h2{margin:0 0 8px;font-size:18px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:#f0f0fa}
-.dwa p{margin:0 0 14px;font-size:13px;line-height:1.6;color:rgba(240,240,250,.72);word-break:keep-all}
+.dwa p{margin:0 0 14px;font-size:13px;line-height:1.6;color:rgba(240,240,250,.72);word-break:keep-all;text-wrap:pretty}
 .dwa .dwa-list{margin:0 0 14px;padding:10px 0;border-top:1px solid rgba(240,240,250,.1);border-bottom:1px solid rgba(240,240,250,.1);list-style:none;display:grid;gap:6px;font-size:12px;color:rgba(240,240,250,.78)}
 .dwa .dwa-list li{display:flex;gap:8px;align-items:baseline}
 .dwa .dwa-list b{color:#f0f0fa;font-weight:600;min-width:62px;flex:none}
@@ -418,7 +555,16 @@
 [data-dwk-account].nav-acct{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 11px;border:1px solid rgba(240,240,250,.28);border-radius:3px;background:rgba(0,0,0,.45);color:#f0f0fa;font-family:inherit;font-size:11.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;white-space:nowrap;flex:none;transition:background .18s,color .18s,border-color .18s}
 [data-dwk-account].nav-acct:hover{background:#f0f0fa;color:#000;border-color:#f0f0fa}
 [data-dwk-account].nav-acct.is-on{border-color:rgba(240,240,250,.45);color:#f0f0fa}
-[data-dwk-account].nav-acct[hidden]{display:none}`;
+[data-dwk-account].nav-acct[hidden]{display:none}
+.dwa-mail{margin:0 0 8px}
+.dwa-link{display:block;width:100%;background:transparent;border:0;padding:8px 0;color:rgba(240,240,250,.62);font-family:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dwa-link:hover{color:#f0f0fa}
+.dwa-mail-form{display:grid;gap:8px;margin-top:6px}
+.dwa-mail-form[hidden],.dwa-mail-form .dwa-inp[hidden]{display:none}
+.dwa-mail-form .b{margin:0}
+.dwa-consent{margin:2px 0 14px;padding:12px 0 4px;border-top:1px solid rgba(240,240,250,.12);border-bottom:1px solid rgba(240,240,250,.1);display:grid;gap:8px}
+.dwa .dwa-all{margin:0;padding-bottom:8px;border-bottom:1px solid rgba(240,240,250,.08);font-size:13px;font-weight:700;color:#f0f0fa}
+.dwa .dwa-sub{margin:0;padding-left:4px;font-size:12px;color:rgba(240,240,250,.72)}`;
 
   function ensureCss() {
     if (!document.getElementById('dwa-css')) document.head.append(el('style', { id: 'dwa-css' }, css));
@@ -502,6 +648,83 @@
     document.body.append(bg);
     const f = pop.querySelector('button,a');
     f && f.focus();
+  }
+
+  function phoneBlock(age, err, onDone, mkt) {
+    const wrap = el('div', { class: 'dwa-mail' });
+    const toggle = el('button', { class: 'dwa-link', type: 'button' }, '휴대폰 번호로 일반 가입');
+    const telIn = el('input', { class: 'dwa-inp', type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: '16', placeholder: '휴대폰 번호 (010-1234-5678)' });
+    const codeIn = el('input', { class: 'dwa-inp', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '문자로 받은 숫자 6자리', hidden: true });
+    const sendBtn = el('button', { class: 'b pri', type: 'button' }, '인증번호 받기');
+    const form = el('div', { class: 'dwa-mail-form', hidden: true }, telIn, codeIn, sendBtn);
+    let sent = false, otpAc = null;
+    toggle.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) telIn.focus(); });
+    const doVerify = async () => {
+      err.classList.remove('ok');
+      sendBtn.disabled = true; err.textContent = '확인 중…';
+      const r = await phoneVerify(telIn.value, codeIn.value);
+      sendBtn.disabled = false;
+      if (!r.ok) { err.textContent = r.msg; return; }
+      if (otpAc) try { otpAc.abort(); } catch (e) {}
+      close();
+      if (typeof onDone === 'function') onDone();
+    };
+    sendBtn.addEventListener('click', async () => {
+      err.classList.remove('ok');
+      if (!age.checked) { err.textContent = '필수 항목(만 14세 이상)에 동의해 줘.'; return; }
+      if (mkt) setPendingMarketing(mkt.checked);
+      if (!sent) {
+        sendBtn.disabled = true; err.textContent = '인증번호 보내는 중…';
+        const r = await phoneStart(telIn.value);
+        sendBtn.disabled = false;
+        if (!r.ok) { err.textContent = r.msg; return; }
+        sent = true; codeIn.hidden = false; telIn.readOnly = true; codeIn.focus();
+        sendBtn.textContent = '확인하고 가입';
+        err.classList.add('ok');
+        err.textContent = '문자로 온 숫자 6자리를 눌러 입력해 줘.';
+        otpAc = listenWebOtp(codeIn, () => doVerify());
+        return;
+      }
+      await doVerify();
+    });
+    wrap.append(toggle, form);
+    return wrap;
+  }
+
+  function emailBlock(age, err, onDone, mkt) {
+    const wrap = el('div', { class: 'dwa-mail' });
+    const toggle = el('button', { class: 'dwa-link', type: 'button' }, '카카오·구글이 없어? 이메일로 일반 가입');
+    const emailIn = el('input', { class: 'dwa-inp', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false', maxlength: '120', placeholder: '이메일 주소' });
+    const codeIn = el('input', { class: 'dwa-inp', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '메일로 받은 숫자 6자리', hidden: true });
+    const sendBtn = el('button', { class: 'b pri', type: 'button' }, '인증번호 받기');
+    const form = el('div', { class: 'dwa-mail-form', hidden: true }, emailIn, codeIn, sendBtn);
+    let sent = false;
+    toggle.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) emailIn.focus(); });
+    sendBtn.addEventListener('click', async () => {
+      err.classList.remove('ok');
+      if (!age.checked) { err.textContent = '필수 항목(만 14세 이상)에 동의해 줘.'; return; }
+      if (mkt) setPendingMarketing(mkt.checked);
+      sendBtn.disabled = true;
+      if (!sent) {
+        err.textContent = '인증번호 보내는 중…';
+        const r = await emailStart(emailIn.value);
+        sendBtn.disabled = false;
+        if (!r.ok) { err.textContent = r.msg; return; }
+        sent = true; codeIn.hidden = false; emailIn.readOnly = true; codeIn.focus();
+        sendBtn.textContent = '확인하고 로그인';
+        err.classList.add('ok');
+        err.textContent = '메일함(스팸함 포함)에서 숫자 6자리를 확인해 줘.';
+        return;
+      }
+      err.textContent = '확인 중…';
+      const r = await emailVerify(emailIn.value, codeIn.value);
+      sendBtn.disabled = false;
+      if (!r.ok) { err.textContent = r.msg; return; }
+      close();
+      if (typeof onDone === 'function') onDone();
+    });
+    wrap.append(toggle, form);
+    return wrap;
   }
 
   function open(msg, reason, opts) {
@@ -601,7 +824,18 @@
       }).catch(() => {});
       return;
     }
+    const all = el('input', { type: 'checkbox', id: 'dwa-all' });
     const age = el('input', { type: 'checkbox', id: 'dwa-age' });
+    const mkt = el('input', { type: 'checkbox', id: 'dwa-mkt' });
+    all.addEventListener('change', () => { age.checked = all.checked; mkt.checked = all.checked; });
+    const syncAll = () => { all.checked = age.checked && mkt.checked; };
+    age.addEventListener('change', syncAll);
+    mkt.addEventListener('change', syncAll);
+    const consentBox = el('div', { class: 'dwa-consent' },
+      el('label', { class: 'dwa-all' }, all, el('span', {}, '전체 동의')),
+      el('label', { class: 'dwa-sub' }, age, el('span', {}, '[필수] 만 14세 이상이야')),
+      el('label', { class: 'dwa-sub' }, mkt, el('span', {}, '[선택] 신작 게임·굿즈·우주선 소식 받기'))
+    );
     const btns = PROV.map((p) => {
       const L = LABEL[p];
       const blocked = L.iabBlocked && IAB;
@@ -614,7 +848,8 @@
             showIabPopup(age, err);
             return;
           }
-          if (!age.checked) { err.textContent = '만 14세 이상 확인에 체크해 줘.'; return; }
+          if (!age.checked) { err.textContent = '필수 항목(만 14세 이상)에 동의해 줘.'; return; }
+          setPendingMarketing(mkt.checked);
           e.target.disabled = true; err.textContent = `${L.name}로 이동 중…`;
           try { await go(p); } catch (x) {
             console.info('로그인 열기 실패', x && x.message);
@@ -624,17 +859,19 @@
         },
       }, el('i', { style: `color:${L.markColor}` }, L.mark), `${L.name}로 계속하기`);
     });
+    const phoneBox = PHONE_ON ? phoneBlock(age, err, null, mkt) : null;
+    const emailBox = EMAIL_ON ? emailBlock(age, err, null, mkt) : null;
     sheet(
-      el('p', { class: 'dwa-ey' }, 'DON\'T WANNA KNOW · SIGN IN'),
+      el('p', { class: 'dwa-ey' }, 'DON\'T WANNA KNOW · 로그인'),
       el('h2', {}, reason || '내 기록 저장하기'),
       el('p', {}, '로그인해 두면 폰을 바꾸거나 브라우저 기록을 지워도 내 우주 기록이 그대로 이어져.'),
       el('ul', { class: 'dwa-list' },
-        el('li', {}, el('b', {}, '탑승권'), '조회한 내 좌석 번호 자동 보관 · 향후 좌석 선택'),
-        el('li', {}, el('b', {}, '행성 신청'), '내가 낸 행성·투표 내역 다른 기기에서도 확인'),
+        el('li', {}, el('b', {}, '탑승권'), '짐·역할 수정 · 이코노미 → 퍼스트클래스 무료 업그레이드'),
+        el('li', {}, el('b', {}, '행성 신청'), '내가 낸 행성·투표 기록 저장'),
         el('li', {}, el('b', {}, '챌린지'), '궤도 착륙 · 워프 질주 최고 점수 영구 저장')
       ),
-      el('label', {}, age, el('span', {}, '만 14세 이상이야 (필수)')),
-      btns, err,
+      consentBox,
+      btns, phoneBox, emailBox, err,
       el('button', { class: 'b ghost', type: 'button', onclick: close }, '나중에 할게'),
       el('small', {}, '계정 고유 식별자로만 기록을 보관하며 이메일·실명은 외부에 공개되지 않아. 자세한 기준은 ', el('a', { href: '/privacy.html' }, '개인정보처리방침'), '에서 확인할 수 있어.')
     );
@@ -704,9 +941,7 @@
       open('로그인을 완료하지 못했어. 다시 눌러 줘.');
       return true;
     }
-    const r = await sync(mode || 'return').catch(() => ({ ok: false }));
-    refresh();
-    toast(r.ok ? (r.got ? `이전 기록 ${r.got}개를 불러왔어` : '로그인 완료 · 이제 기록이 자동 저장돼') : '로그인은 됐지만 저장에 실패했어. 다시 동기화해 줘.');
+    const r = await afterLogin(mode || 'return');
     if (r.ok) {
       const prof = await getProfile().catch(() => cachedProfile());
       if (!prof.nickname && ls.get('dwk_acct_onboarded') !== '1') {
@@ -739,6 +974,22 @@
     kstWeekKey,
     fetchLeaderboard,
     fetchStartStats,
+    login,
+    saveConsent,
+    setPendingMarketing,
+    phoneStart,
+    phoneVerify,
+    phoneBlock,
+    phoneOn: PHONE_ON,
+    emailStart,
+    emailVerify,
+    emailBlock,
+    client: sb,
+    providers: PROV.slice(),
+    labels: LABEL,
+    emailOn: EMAIL_ON,
+    inApp: IAB,
+    preview: PREVIEW,
     isLinked: () => !!(linkedProv() || PREVIEW_PROFILE),
     user: () => saved(),
     savePass: (info) => {

@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
 <link rel="stylesheet" href="settle.css?v=4">
-<link rel="stylesheet" href="pass.css?v=9">
+<link rel="stylesheet" href="pass.css?v=16">
 </head>
 <body class="settle pass">
 <!-- 내 탑승권(2026-11-29 · jointhebunker 비교 1단계 + UX 개선: 10분 갱신 안내 · 탑승권 이미지 저장 · 한 줄 복사) -->
@@ -41,14 +41,18 @@
         <b id="tSeat"></b>
         <span id="tClass"></span>
         <p class="bag" id="tBag" hidden></p>
+        <p class="role" id="tRole" hidden></p>
         <p class="sub" id="tNote"></p>
         <ul class="pmeta" id="tMeta" hidden></ul><!-- 12-01 예정 좌석: 마지막·다음 좌석 반영 · 짐 · 저장 -->
         <div class="acts" id="tShare" hidden>
+          <button class="btn" id="upgradeBtn" type="button" hidden>퍼스트클래스 무료 업그레이드<i aria-hidden="true"></i></button>
           <button class="btn" id="saveCard" type="button">탑승권 저장<i aria-hidden="true"></i></button>
-          <button class="btn ghost" id="copyLine" type="button">한 줄 복사</button>
-          <button class="btn ghost" type="button" data-dwk-login-nudge="내 탑승권 저장하기" hidden>내 계정에 저장</button>
+          <button class="btn ghost" id="editBoardBtn" type="button" hidden>짐 · 역할 바꾸기</button>
         </div>
-        <div class="acts" id="tActs" hidden><button class="btn ghost" id="wallJoin" type="button">명판에 내 아이디 새기기<i aria-hidden="true"></i></button></div>
+        <div class="acts" id="tActs" hidden>
+          <button class="btn ghost" id="wallJoin" type="button">명판에 내 아이디 새기기<i aria-hidden="true"></i></button>
+          <button class="txt" id="copyLine" type="button">한 줄 복사</button>
+        </div>
       </div>
       <p class="err" id="err" role="status" hidden></p>
       <p class="live" id="live" hidden></p>
@@ -56,9 +60,25 @@
   </section>
 
   <section class="wall" aria-labelledby="wallT">
-    <h2 id="wallT">탑승객 명판</h2>
-    <p class="sub">탑승권 화면에서 스스로 아이디를 새긴 탑승객만 여기 보여. 빼고 싶으면 <a href="/contact.html">문의</a>로 알려 줘.</p>
-    <ol class="plates" id="plates"></ol>
+    <div class="src wall-tabs" role="tablist" aria-label="명판과 짐칸">
+      <button type="button" role="tab" id="tabWall" aria-selected="true">탑승객 명판</button>
+      <button type="button" role="tab" id="tabCargo" aria-selected="false">짐칸 현황 <em id="cargoTotal"></em></button>
+    </div>
+    <div id="paneWall">
+      <h2 id="wallT">탑승객 명판</h2>
+      <p class="sub">탑승권 화면에서 스스로 아이디를 새긴 탑승객만 여기 보여. 빼고 싶으면 <a href="/contact.html">문의</a>로 알려 줘.</p>
+      <ol class="plates" id="plates"></ol>
+    </div>
+    <div id="paneCargo" hidden>
+      <h2>우주선 짐칸 현황</h2>
+      <p class="sub" id="cargoSub">탑승객들이 챙긴 짐을 정제해서 보여 줘. 아이디는 비공개야.</p>
+      <div class="cargo-bar">
+        <h3 class="cargo-h" id="cargoAllHead">전체 짐칸 순위</h3>
+        <input class="cargo-q" id="cargoSearch" type="search" maxlength="20" placeholder="짐 검색 (예: 라면, 고양이)" aria-label="짐칸 검색" autocomplete="off">
+      </div>
+      <ol class="plates cargo-all" id="cargoAll"></ol>
+      <button type="button" class="btn ghost cargo-more" id="cargoMore" hidden>더 보기</button>
+    </div>
   </section>
 
   <footer class="pfoot">
@@ -70,9 +90,38 @@
   </footer>
 </main>
 
-<script src="data.js?v=17"></script>
+<div class="bm-back" id="boardModal" hidden>
+  <div class="bm-sheet" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
+    <p class="bm-ey">02 탑승 · 탑승권</p>
+    <h2 id="bmTitle">짐 · 역할 바꾸기</h2>
+    <div class="bm-form">
+      <div class="bm-fld">
+        <span class="bm-lbl">돈워너노우호 역할 <em>새 직업이 열리면 여기 추가돼</em></span>
+        <div class="bm-chips" id="roleChips" role="radiogroup" aria-label="돈워너노우호 역할"></div>
+      </div>
+      <div class="bm-fld">
+        <label class="bm-lbl" for="editBagIn">챙긴 짐 <em>최대 14자 · 비우면 댓글 짐 그대로</em></label>
+        <input class="bm-inp" id="editBagIn" type="text" maxlength="14" placeholder="예: 엑스맥스 300" autocomplete="off">
+      </div>
+    </div>
+    <div id="bmAuth" hidden>
+      <p class="bm-note">로그인하면 내 탑승권의 짐과 역할을 언제든 바꿀 수 있어.<br>남이 내 탑승권을 건드리지 못하게 확인하는 용도야.</p>
+      <div class="bm-consent">
+        <label class="bm-age bm-all"><input type="checkbox" id="bmAll"><span>전체 동의</span></label>
+        <label class="bm-age bm-sub"><input type="checkbox" id="bmAge"><span>[필수] 만 14세 이상이야</span></label>
+        <label class="bm-age bm-sub"><input type="checkbox" id="bmMkt"><span>[선택] 신작 게임·굿즈·우주선 소식 받기</span></label>
+      </div>
+      <div class="bm-oauth" id="bmOauth"></div>
+    </div>
+    <button class="bm-pri" id="bmSaveBtn" type="button" hidden>탑승권에 반영하기</button>
+    <p class="bm-err" id="bmErr" role="alert"></p>
+    <button class="bm-close" id="bmCloseBtn" type="button">닫기</button>
+  </div>
+</div>
+
+<script src="data.js?v=19"></script>
 <script src="dwk-track.js?v=3"></script>
-<script src="dwk-account.js?v=13"></script>
-<script src="pass.js?v=9"></script>
+<script src="dwk-account.js?v=14"></script>
+<script src="pass.js?v=16"></script>
 </body>
 </html>

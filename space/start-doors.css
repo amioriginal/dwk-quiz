@@ -243,7 +243,7 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
 .wait-pop { width: min(350px, 100%); background: #0a0b0f; color: var(--fg); border: 1px solid rgba(240, 240, 250, .24); border-radius: 6px; padding: 22px 20px 18px; display: grid; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .85); }
 .wait-pop .ey { margin: 0; font: 600 10px/1 var(--sans); letter-spacing: .14em; color: var(--fg3); }
 .wait-pop h3 { margin: 0; font: 700 19px/1.25 var(--sans); letter-spacing: -.02em; }
-.wait-pop p { margin: 0; font: 400 13px/1.55 var(--sans); color: var(--fg2); word-break: keep-all; }
+.wait-pop p { margin: 0; font: 400 13px/1.6 var(--sans); color: var(--fg2); word-break: keep-all; text-wrap: pretty; }
 .wait-pop .wp-bar { height: 4px; background: rgba(240, 240, 250, .14); border-radius: 2px; overflow: hidden; }
 .wait-pop .wp-bar i { display: block; height: 100%; background: var(--fg); }
 .wait-pop .wp-meta { display: flex; justify-content: space-between; font: 600 12px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--fg2); }
@@ -251,3 +251,5 @@ body.gate .dch-new { background: var(--fg); color: #000; box-shadow: none; borde
 .wait-pop .wp-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; border: 1px solid var(--fg); border-radius: 4px; background: var(--fg); color: #000; font: 700 13.5px/1 var(--sans); text-decoration: none; cursor: pointer; }
 .wait-pop .wp-btn.ghost { background: transparent; color: var(--fg2); border-color: rgba(240, 240, 250, .22); font-weight: 600; height: 40px; }
 .wait-pop .wp-btn.ghost:hover { color: var(--fg); border-color: rgba(240, 240, 250, .5); }
+.btn.btn-lock { border-color: rgba(240, 240, 250, .2); color: var(--fg2); cursor: pointer; gap: 7px; }
+.btn.btn-lock:hover, .btn.btn-lock:active { background: rgba(240, 240, 250, .1); color: var(--fg); border-color: rgba(240, 240, 250, .45); }

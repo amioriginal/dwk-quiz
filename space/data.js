@@ -118,6 +118,11 @@ window.DWK = {
     //   keyword: 인스타 댓글에 남기라고 안내할 말 · applied: 영상에 실제 반영한 피드백만 { ep:'7편', who:'@아이디', what:'반영 내용' }
     boss: { invite: ['일해'], keyword: '일해', handle: '@dontwannaknow.kr', applied: [] },
     providers: ['kakao', 'google'],   // 켜 둔 소셜 로그인: 카카오(1순위 · 인앱 허용) · 구글(2순위) (2026-11-29 실측 연동 완료)
+    // 네이버 추가 시: 네이버 개발자센터 앱 등록(대표 계정) → Supabase 사용자 지정 OAuth 등록 → 여기에 'custom:naver' 추가 (2026-11-30 C안 · 대기)
+    emailLogin: false,                // 이메일 6자리 인증(카카오·구글 없는 사람용). 공개 발송 SMTP(Resend 등) 연결 뒤 true (2026-11-30 A안 · 서버 설정 완료)
+    phoneLogin: false,                // 휴대폰 SMS 6자리 일반 가입 (아이폰·갤럭시 WebOTP 자동완성 · 솔라피 발신번호 연결 뒤 true)
+    // 돈워너노우호 탑승 역할 목록(2026-12-03 대표 「앞으로 계속 새로운 직업 할거야」) — 새 직업 나오면 여기에 1단어만 추가하면 탑승권·선택 칩에 즉시 반영
+    shipRoles: ['탑승객', '짐검사원', '승무원'],
     // 명예의 전당 — 서버가 센 실제 값만 넣는다. 비어 있으면 시상대에 「견본」 주민이 서고 견본이라고 쓰여 있다.
     hall: { week: null, hearts: [], games: [] }, // hearts: [{ code, ig, likes }] · games: [{ game, code, ig, score }]
     // 주간 보상 — 대표가 금액·방식을 정하고 법 확인을 마친 뒤에만 채운다(그 전엔 「준비 중」으로만 보인다)
@@ -135,7 +140,7 @@ window.DWK = {
   //   openAt: 이 인원이 타면 우주선 광장이 열린다(대표 「1만 명에 먼저 열기」) · seats: 좌석 수 = 다 타면 출발(대표 「100,000명으로」)
   //   wall: 좌석 벽 기본값 = 1번 우리 배만. 실제 탑승객 아이디는 탑승권 화면(pass.html)에서 스스로 건 사람만 서버(ship_wall)에서 읽는다 — 동의 없이 남의 아이디를 이 파일에 넣지 않는다(11-29 · 견본 sample_ 5개 뺌).
   ship: {
-    boarded: 7804, asOf: '11-30 21시', sources: { instagram: 4454, youtube: 3350 }, seats: 100000, openAt: 30000, // openAt 11-28 대표 「팔로우 3만되면 열거니까 접속 안되게」(구 10000 = 「1만 명에 먼저 열기」 대체됨)
+    boarded: 14448, asOf: '12-04 02시', sources: { instagram: 10758, youtube: 3690 }, seats: 100000, openAt: 30000, // openAt 11-28 대표 「팔로우 3만되면 열거니까 접속 안되게」(구 10000 = 「1만 명에 먼저 열기」 대체됨)
     wall: [
       { no: 1, id: 'dontwannaknow.kr' },
     ],
