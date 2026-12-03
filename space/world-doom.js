@@ -59,12 +59,12 @@ export function install(EXT) {
     world.traverse((o) => {
       if (!o.isMesh || o.isSkinnedMesh) return; let p = o; while (p && p !== world) { if (skip.has(p)) return; p = p.parent; }
       const gp = o.geometry?.parameters || {};
-      if (o.geometry?.type === 'CylinderGeometry' && gp.radiusTop === 16 && gp.height === 1.2) { o.material = deckMat; return; }      // 광장 섬 윗면(world-life 가 잔디 그림으로 바꿔 둔 것)
-      if (o.geometry?.type === 'CylinderGeometry' && gp.radiusTop === 15 && gp.height === 1.2) { o.material = deckMatL; return; }     // 대기장 바닥
+      if (o.geometry?.type === 'CylinderGeometry' && (gp.radiusTop === 16 || gp.radiusTop === 26) && gp.height === 1.2) { o.material = deckMat; return; }      // 광장 섬 윗면(1.6x 확장 대응)
+      if (o.geometry?.type === 'CylinderGeometry' && (gp.radiusTop === 15 || gp.radiusTop === 20) && gp.height === 1.2) { o.material = deckMatL; return; }     // 대기장 바닥(확장 대응)
       if (o.isInstancedMesh && o.geometry?.type === 'IcosahedronGeometry' && gp.radius === 0.065) { o.visible = false; return; }       // 꽃송이(타 버린 땅엔 없다)
       if (o.isInstancedMesh && o.instanceColor && !o.userData.doom && o.material?.color && isGreen(o.material.color)) {          // 풀포기: 잿빛 · 몇 포기는 불씨
         o.userData.doom = true; const c = new THREE.Color(); for (let i = 0; i < o.count; i++) { const k = (Math.sin(i * 91.7) * 43758.5) % 1; o.setColorAt(i, k > 0.82 ? c.set('#7a2a12') : c.set('#4a403a').multiplyScalar(0.8 + Math.abs(k) * 0.4)); } o.instanceColor.needsUpdate = true; }
-      if (!o.userData.doomPave && o.material?.map && !o.material.userData.doom && o.material.map.image && /RingGeometry|PlaneGeometry/.test(o.geometry?.type) && o.position.y < 0.05 && Math.abs(o.rotation.x) < 0.01) { /* 돌길(world-life 벽돌) → 어두운 금속 */ o.userData.doomPave = true; o.material.color.set('#8a9099'); o.material.metalness = 0.35; o.material.roughness = 0.7; o.material.needsUpdate = true; }
+      if (!o.userData.doomPave && o.material?.map && !o.material?.userData?.doom && o.material.map.image && /RingGeometry|PlaneGeometry/.test(o.geometry?.type) && o.position.y < 0.05 && Math.abs(o.rotation.x) < 0.01) { /* 돌길(world-life 벽돌) → 어두운 금속 */ o.userData.doomPave = true; o.material.color.set('#8a9099'); o.material.metalness = 0.35; o.material.roughness = 0.7; o.material.needsUpdate = true; }
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m || seen.has(m) || !m.color || m.userData.doom) continue; seen.add(m); m.userData.doom = true;
         const hx = m.color.getHex(); const r = RECOLOR.get(hx);

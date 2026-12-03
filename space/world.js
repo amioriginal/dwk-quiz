@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as K from './dwk-char.js?v=6';
+import * as K from './dwk-char.js?v=8';
 import { createNet } from './dwk-net.js?v=8';
 import { makeShip } from './dwk-ship.js?v=3';
 
@@ -14,10 +14,10 @@ const HOOK = { tick: [], spawn: [], msg: {}, tap: [] }; // 확장 모듈 훅(파
 const $ = (s) => document.querySelector(s); const el = DC.el;
 const Q = new URLSearchParams(location.search);
 const V3 = THREE.Vector3;
-const ISLE = 16, WALK_R = 14.6, SPEED = 3.4, CH_S = 1.75; // 섬 반지름 · 걸을 수 있는 반지름 · 걷는 속도 · 캐릭터 배율(키 ≈ 1.15)
+const ISLE = 26, WALK_R = 24.4, SPEED = 5.4, CH_S = 1.75; // 광장 1.6x 확장(2026-12-04 대표 지시) · 걸을 수 있는 반지름 · 걷는 속도 · 캐릭터 배율
 // 탑승 대기장(2026-11-27 · 대표 「광장을 더 키워서 우주선 탑승 대기하는곳으로 만들면되겠다.」) — 둥근 광장 북쪽(-z)에 발사대 섬을 붙여 섬 전체를 키웠다.
 //   광장 가운데 분수 → 북쪽 큰길 → 탑승구(현황판) → 발사대 위 모선. 좌석 벽은 왼쪽, 명예의 전당은 오른쪽. 물건은 world-lobby.js, 땅·걷기 범위는 여기.
-const LOBBY = { x: 0, z: -27, r: 15, walk: 13.6 }, SHIP_AT = [0, -33], GATE_AT = [0, -20];
+const LOBBY = { x: 0, z: -40, r: 20, walk: 18.6 }, SHIP_AT = [0, -47], GATE_AT = [0, -30];
 const inLobby = (x, z, m = 0) => Math.hypot(x - LOBBY.x, z - LOBBY.z) < LOBBY.walk - m;
 const walkable = (x, z) => Math.hypot(x, z) < WALK_R || inLobby(x, z);
 function clampWalk(p) { // 두 원(광장 · 대기장) 밖으로 나가면 가까운 쪽 가장자리로 되돌린다
@@ -160,10 +160,10 @@ const world = new THREE.Group(); scene.add(world);
   for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < 5.4) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.12; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k); } }
   rockG.computeVertexNormals(); const rock = mesh(rockG.rotateX(Math.PI), mat(0x6b5a7a, { flatShading: true }), 0, -6.7, 0, false); world.add(rock);
   const pave = mat(0xeadfca, { roughness: 0.95 });
-  world.add(mesh(new THREE.CircleGeometry(5.2, 64).rotateX(-Math.PI / 2), pave, 0, 0.012, 0, false));
-  world.add(mesh(new THREE.RingGeometry(9.2, 10.4, 96).rotateX(-Math.PI / 2), pave, 0, 0.011, 0, false));
-  world.add(mesh(new THREE.PlaneGeometry(3.4, 10).rotateX(-Math.PI / 2), pave, 0, 0.012, -14.6, false)); // 북쪽 큰길: 광장 → 탑승구
-  for (const a of [0, 0.62, -0.62, 2.2, -2.2, Math.PI]) { const s = mesh(new THREE.PlaneGeometry(1.7, 5.2).rotateX(-Math.PI / 2), pave, Math.sin(a) * 7.4, 0.01, Math.cos(a) * 7.4, false); s.rotation.y = a; world.add(s); }
+  world.add(mesh(new THREE.CircleGeometry(6.4, 64).rotateX(-Math.PI / 2), pave, 0, 0.012, 0, false));
+  world.add(mesh(new THREE.RingGeometry(15.2, 17.0, 96).rotateX(-Math.PI / 2), pave, 0, 0.011, 0, false));
+  world.add(mesh(new THREE.PlaneGeometry(4.8, 18).rotateX(-Math.PI / 2), pave, 0, 0.012, -21.5, false)); // 북쪽 큰길: 광장 → 탑승구
+  for (const a of [0, 0.62, -0.62, 2.2, -2.2, Math.PI]) { const s = mesh(new THREE.PlaneGeometry(2.1, 10.2).rotateX(-Math.PI / 2), pave, Math.sin(a) * 11.2, 0.01, Math.cos(a) * 11.2, false); s.rotation.y = a; world.add(s); }
   // 가운데 분수: 작은 행성이 돈다(로고 역할)
   world.add(mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.5, 40), mat(0xd9ccb4), 0, 0.25, 0));
   world.add(mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.06, 40), mat(0x5fc8ff, { roughness: 0.2, metalness: 0.1, emissive: 0x1a5f8a, emissiveIntensity: 0.5 }), 0, 0.5, 0, false));
@@ -189,17 +189,17 @@ const GAMES = [
   { id: 'land', name: '행성 착륙', icon: '🚀', color: '#9dff8f', href: 'land.html' },
 ];
 const A_ARC = 1.92, A_THE = -1.92, A_HALL = Math.PI, A_TOWN = -0.72, A_BOARD = 0.72, A_MIR = 1.3;
-const HALL_POS = [9.4, -23.5], HALL_AT = [5.9, -23.5]; // 명예의 전당: 광장 북쪽 끝 → 대기장 오른쪽(큰길을 보고 선다 · 2026-11-27 옮김)
+const HALL_POS = [13.5, -35.0], HALL_AT = [9.8, -35.0]; // 명예의 전당: 광장 확장(2026-12-04)에 맞춰 북쪽 대기장 오른쪽으로 이동
 const faceTo = (o, tx, tz) => { o.rotation.y = Math.atan2(tx - o.position.x, tz - o.position.z); return o; };
 const FAC = [
   { id: 'hall', name: '명예의 전당', icon: 'trophy', act: '명예의 전당 보기', at: HALL_AT, open: () => openHall(), tagAt: HALL_POS, tagY: 5.6 },
-  { id: 'capsule', name: '캡슐 뽑기', icon: 'gift', act: '캡슐 뽑기', at: polar(6.4, -0.95), open: () => openCapsule() },
-  ...GAMES.map((g, i) => ({ id: 'cab-' + g.id, name: g.name, icon: 'game', act: `${g.name} 한 판`, at: polar(8.7, A_ARC + (i - 1.5) * 0.17), open: () => go(g.href), small: true })),
-  { id: 'theater', name: '이번 편 극장', icon: 'film', act: '이번 편 보기', at: polar(8.6, A_THE), open: () => openTheater() },
-  { id: 'town', name: '내 행성', icon: 'portal', act: '내 행성으로 가기', at: polar(10.8, A_TOWN), open: () => go('town.html') },
-  { id: 'board', name: '자랑 게시판', icon: 'heart', act: '자랑 게시판 열기', at: polar(10.8, A_BOARD), open: () => go('plaza.html') },
-  { id: 'mirror', name: '꾸미기 거울', icon: 'mirror', act: '내 캐릭터 꾸미기', at: polar(11.2, A_MIR), open: () => go(GUEST ? 'maker.html?flow=join' : 'maker.html?flow=world') },
-  ...W.ads.map((ad, i) => ({ id: ad.slot, name: ad.sponsor ? '광고' : '전광판', icon: 'board', act: ad.title, at: polar(12.2, i ? 2.75 : -2.75), open: () => open(ad.url, '_blank', 'noopener'), ad })),
+  { id: 'capsule', name: '캡슐 뽑기', icon: 'gift', act: '캡슐 뽑기', at: polar(9.6, -0.95), open: () => openCapsule() },
+  ...GAMES.map((g, i) => ({ id: 'cab-' + g.id, name: g.name, icon: 'game', act: `${g.name} 한 판`, at: polar(13.8, A_ARC + (i - 1.5) * 0.17), open: () => go(g.href), small: true })),
+  { id: 'theater', name: '이번 편 극장', icon: 'film', act: '이번 편 보기', at: polar(13.6, A_THE), open: () => openTheater() },
+  { id: 'town', name: '내 행성', icon: 'portal', act: '내 행성으로 가기', at: polar(17.4, A_TOWN), open: () => go('town.html') },
+  { id: 'board', name: '자랑 게시판', icon: 'heart', act: '자랑 게시판 열기', at: polar(17.4, A_BOARD), open: () => go('plaza.html') },
+  { id: 'mirror', name: '꾸미기 거울', icon: 'mirror', act: '내 캐릭터 꾸미기', at: polar(18.0, A_MIR), open: () => go(GUEST ? 'maker.html?flow=join' : 'maker.html?flow=world') },
+  ...W.ads.map((ad, i) => ({ id: ad.slot, name: ad.sponsor ? '광고' : '전광판', icon: 'board', act: ad.title, at: polar(19.6, i ? 2.75 : -2.75), open: () => open(ad.url, '_blank', 'noopener'), ad })),
 ];
 const facOf = Object.fromEntries(FAC.map(f => [f.id, f]));
 const FROM = { merge: 'cab-merge', survive: 'cab-survive', find: 'cab-find', land: 'cab-land', arcade: 'cab-merge', town: 'town', board: 'board', maker: 'mirror', theater: 'theater' };
@@ -338,13 +338,13 @@ W.ads.forEach((ad, i) => {
   const avoid = [A_HALL, A_ARC, A_THE, A_TOWN, A_BOARD, A_MIR, 2.75, -2.75];
   const trees = ['nature/tree_oak.glb', 'nature/tree_default.glb', 'nature/tree_pineDefaultA.glb', 'nature/tree_palmShort.glb'];
   const jobs = [];
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * 6.283 + 0.11; const near = avoid.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < (b === A_HALL ? 0.62 : 0.3)); if (near) continue; // 북쪽(대기장으로 가는 목)은 넓게 비운다
-    const r = 14.4 + (i % 2) * 0.7; const [x, z] = polar(r, a); jobs.push(prop(trees[i % trees.length], 2.6 + (i % 3) * 0.6, x, z, i)); COL.push({ x, z, r: 0.6 });
-    const [fx, fz] = polar(r - 1.4, a + 0.08); jobs.push(prop(['nature/flower_redA.glb', 'nature/flower_yellowA.glb', 'nature/flower_purpleA.glb'][i % 3], 0.45, fx, fz, i));
+  for (let i = 0; i < 34; i++) {
+    const a = i / 34 * 6.283 + 0.11; const near = avoid.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < (b === A_HALL ? 0.56 : 0.25)); if (near) continue; // 북쪽(대기장으로 가는 목)은 넓게 비운다
+    const r = 23.8 + (i % 2) * 0.9; const [x, z] = polar(r, a); jobs.push(prop(trees[i % trees.length], 2.9 + (i % 3) * 0.7, x, z, i)); COL.push({ x, z, r: 0.6 });
+    const [fx, fz] = polar(r - 1.6, a + 0.08); jobs.push(prop(['nature/flower_redA.glb', 'nature/flower_yellowA.glb', 'nature/flower_purpleA.glb'][i % 3], 0.48, fx, fz, i));
   }
-  for (const a of [0.36, -0.36, 1.25, -1.25, 2.5, -2.5]) { const [x, z] = polar(6.4, a); const b = await prop('holiday/bench.glb', 0.7, x, z, a + Math.PI); if (b) COL.push({ x, z, r: 0.7 }); }
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.39; const [x, z] = polar(10.9, a); jobs.push(prop('holiday/lantern.glb', 1.3, x, z)); if (LITE) continue; const l = new THREE.PointLight(0xffc06a, 1.6, 4, 2); l.position.set(x, 1.4, z); world.add(l); } // 휴대폰: 점광원 8개 = 화면 모든 점마다 8번 더 계산 → 빼고 빛 번짐 그림(world-life lampGlow)만
+  for (const a of [0.36, -0.36, 1.25, -1.25, 2.5, -2.5]) { const [x, z] = polar(8.2, a); const b = await prop('holiday/bench.glb', 0.75, x, z, a + Math.PI); if (b) COL.push({ x, z, r: 0.7 }); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.31; const [x, z] = polar(17.5, a); jobs.push(prop('holiday/lantern.glb', 1.35, x, z)); if (LITE) continue; const l = new THREE.PointLight(0xffc06a, 1.6, 5, 2); l.position.set(x, 1.4, z); world.add(l); } // 휴대폰: 점광원 8개 = 화면 모든 점마다 8번 더 계산 → 빼고 빛 번짐 그림(world-life lampGlow)만
   await Promise.all(jobs);
 })();
 
@@ -978,7 +978,7 @@ const EXT = {
   warm, LITE, dress, bakeShadows, CH_S, V3, Q, stepCameraSnap: () => stepCamera(0, true), get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
 };
 window.__EXT = EXT;
-const EXT_MODULES = ['./world-doom.js?v=1', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=6'];
+const EXT_MODULES = ['./world-doom.js?v=2', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=7', './world-rp.js?v=3'];
 Promise.allSettled(EXT_MODULES.map(m => import(m).then(x => { curMod = m.slice(2).split('.')[0]; try { x.install?.(EXT); } finally { curMod = 'late'; } }).catch(e => console.warn('확장 모듈 건너뜀', m, e.message))))
   .then(() => warm()).then(() => { perf.ready = true; setTimeout(warm, 2500); setTimeout(warm, 7000); if (LITE) { shadowSample(); setTimeout(bakeShadows, 1500); setTimeout(bakeShadows, 8000); setInterval(bakeShadows, 15000); } }); // 늦게 불러온 캐릭터·NPC 까지 두 번 더
 

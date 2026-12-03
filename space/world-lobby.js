@@ -109,12 +109,12 @@ export function install(EXT) {
   const floorTex = canvasTex(1024, 320, (c, w, h) => { c.fillStyle = DOOM_ON ? '#ffcf3a' : '#1f1a2e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 150px ${FONT}`; c.fillText('탑승 대기장', w / 2, h / 2 - 10); c.fillStyle = DOOM_ON ? '#5fe8ff' : '#ff6f91'; c.fillRect(w / 2 - 40, h - 46, 80, 18); });
   world.add(mesh(new THREE.PlaneGeometry(3.2, 1.0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false, opacity: 0.85 }), 0, 0.02, -8.2, false)); // 분수 쪽 기존 포장길 위(풀이 안 나는 자리)
   // 큰길 가로등 4개
-  for (const [lx, lz] of [[-3.9, -15.4], [3.9, -15.4], [-4.6, -25.6], [4.6, -25.6]]) {
+  for (const [lx, lz] of [[-4.8, -19.5], [4.8, -19.5], [-5.2, -33.5], [5.2, -33.5]]) {
     world.add(mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.0, 10), mat(0x2b2f45), lx, 1.5, lz)); world.add(mesh(new THREE.SphereGeometry(0.26, 14, 10), new THREE.MeshBasicMaterial({ color: DOOM_ON ? new THREE.Color('#bff4ff').multiplyScalar(1.6) : 0xfff1b8 }), lx, 3.12, lz, false)); COL.push({ x: lx, z: lz, r: 0.2 });
   }
 
   // ── 좌석 벽(왼쪽 · 큰길을 본다) ──
-  const wall = new THREE.Group(); wall.position.set(-9.6, 0, -23.5); faceTo(wall, 0, -23.5); world.add(wall);
+  const wall = new THREE.Group(); wall.position.set(-13.5, 0, -35.0); faceTo(wall, 0, -35.0); world.add(wall);
   const wallTex = canvasTex(1024, 540, (c, w, h) => {
     c.fillStyle = DOOM_ON ? '#c9ced6' : '#fff4dc'; c.fillRect(0, 0, w, h); c.strokeStyle = DOOM_ON ? '#5b636e' : '#1f1a2e'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
     c.fillStyle = '#1f1a2e'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 46px ${FONT}`; c.fillText('탑승객 명판', 36, 52); const tw = c.measureText('탑승객 명판').width; c.font = `700 26px ${FONT}`; c.fillStyle = '#5b5270'; c.fillText('탑승하면 좌석 번호와 아이디가 새겨져', 36 + tw + 28, 54); // 12-01 「좌석 벽」→「탑승객 명판」 · 부제 위치는 제목 너비로
@@ -132,11 +132,11 @@ export function install(EXT) {
   wall.add(mesh(new THREE.BoxGeometry(7.4, 4.2, 0.4), mat(0x2b2f45), 0, 2.35, -0.05));
   wall.add(mesh(new THREE.BoxGeometry(7.7, 0.3, 0.6), mat(0xffcf3a), 0, 4.55, 0));
   const wf = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.69), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.7, emissive: 0xffffff, emissiveMap: wallTex, emissiveIntensity: 0.6 })); wf.position.set(0, 2.3, 0.16); wall.add(wf);
-  tagFac(wall, 'seatwall'); for (const dz of [-2.6, 0, 2.6]) COL.push({ x: -9.75, z: -23.5 + dz, r: 1.25 });
+  tagFac(wall, 'seatwall'); for (const dz of [-2.6, 0, 2.6]) COL.push({ x: -13.65, z: -35.0 + dz, r: 1.25 });
 
   // ── 시설 등록(들어가기 버튼 · 지도 · 이름표) ──
   EXT.addFac({ id: 'gate', name: '탑승구', icon: 'arrow', act: '탑승 안내 보기', at: [gx, gz + 2.6], open: openGate, tagAt: [gx, gz], tagY: 8.4 });
-  EXT.addFac({ id: 'seatwall', name: '좌석 벽', icon: 'board', act: '좌석 벽 보기', at: [-6.6, -23.5], open: openWall, tagAt: [-9.6, -23.5], tagY: 5.1 });
+  EXT.addFac({ id: 'seatwall', name: '좌석 벽', icon: 'board', act: '좌석 벽 보기', at: [-10.0, -35.0], open: openWall, tagAt: [-13.5, -35.0], tagY: 5.1 });
   EXT.addFac({ id: 'ship', name: '우주선 · 좌석 100,000', icon: 'arrow', act: '우주선 탑승 안내', at: [sx - 3.2, sz + 6.4], open: openGate, tagAt: [sx, sz + 3.4], tagY: 6.2 });
 
   // ── 안내 화면 ──

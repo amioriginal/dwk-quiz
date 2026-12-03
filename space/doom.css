@@ -48,3 +48,47 @@ body.doom .t-hint { background: var(--glass); color: #e8f4ff; border: 1px solid 
 body.doom .t-sel, body.doom .t-act, body.doom .t-tool, body.doom .t-visit { background: var(--corner), var(--paper); color: var(--ink); border: 1px solid var(--hud-line); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); backdrop-filter: blur(10px); }
 body.doom .dc-toast { background: rgba(6, 10, 16, .94) !important; color: var(--ink) !important; border: 1px solid var(--sky) !important; box-shadow: 0 0 18px rgba(95, 232, 255, .25) !important; }
 body.doom .t-loading, body.doom .t-fail { background: #020308; }
+
+/* ── 2026-12-04 우주 광장(world.doom) 가독성·겹침 수리 + 온라인 RP HUD ── */
+body.world.doom .w-stat { background: var(--glass); color: var(--ink); border: 1px solid var(--hud-line); box-shadow: 0 4px 16px rgba(0, 0, 0, .45); backdrop-filter: blur(8px); }
+body.world.doom .w-stat > b { background: rgba(255, 216, 74, .18); color: var(--sun); border: 1px solid rgba(255, 216, 74, .55); }
+body.world.doom .w-stat .xp { background: rgba(255, 255, 255, .12); border-color: var(--hud-line); }
+body.world.doom .w-guest { background: var(--glass); color: var(--ink); border: 1px solid var(--hud-line); box-shadow: 0 4px 14px rgba(0, 0, 0, .4); backdrop-filter: blur(8px); }
+body.world.doom .w-guest a { color: var(--sun); font-weight: 700; }
+body.world.doom .tag .nm { background: rgba(8, 13, 20, .88); color: #eef6ff; border: 1px solid rgba(95, 232, 255, .38); box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
+body.world.doom .tag.me .nm { background: var(--sun); color: #161103; border: 1.5px solid #161103; outline: none; font-weight: 800; }
+body.world.doom .tag.fac .nm { background: rgba(8, 13, 20, .9); color: #eef6ff; outline: none; border: 1.5px solid var(--hud-line); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+body.world.doom .bub { background: rgba(8, 13, 20, .94); color: #eef6ff; border: 1.5px solid var(--sky); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+body.world.doom .bub::after { background: rgba(8, 13, 20, .94); border-right: 1.5px solid var(--sky); border-bottom: 1.5px solid var(--sky); }
+body.world.doom .w-keys { background: var(--glass); color: var(--mute); border: 1px solid var(--hud-line2); box-shadow: none; backdrop-filter: blur(6px); }
+body.world.doom .w-keys kbd { background: rgba(255, 255, 255, .12); color: #fff; border-color: var(--hud-line); box-shadow: none; }
+@media (max-width: 1080px) { body.world .w-keys { display: none !important; } }
+
+/* ── 온라인 RP HUD (world-rp.js) ── */
+.rp-badge { position: fixed; left: 12px; top: calc(154px + env(safe-area-inset-top)); z-index: 6; display: flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(8, 13, 20, .88); color: #eef6ff; border: 1.5px solid var(--rp-c, #5fe8ff); font: 700 12px/1 'Galmuri11', var(--pix); cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); backdrop-filter: blur(8px); }
+.rp-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--rp-c, #5fe8ff); box-shadow: 0 0 8px var(--rp-c, #5fe8ff); }
+.rp-badge small { color: #9fb4c8; font-weight: 500; margin-left: 2px; }
+.rp-act { position: fixed; left: 14px; bottom: calc(148px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 999px; background: linear-gradient(135deg, rgba(16, 26, 38, .94), rgba(8, 13, 20, .96)); color: #fff; border: 2px solid var(--rp-c, #5fe8ff); font: 700 13px/1 'Galmuri11', var(--pix); cursor: pointer; box-shadow: 0 0 18px rgba(0, 0, 0, .55), 0 0 14px color-mix(in srgb, var(--rp-c, #5fe8ff) 35%, transparent); backdrop-filter: blur(8px); transition: transform .12s; }
+.rp-act:active { transform: scale(.95); }
+.rp-act.cd { opacity: .55; }
+.rp-act em { font-style: normal; font-size: 11px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: var(--rp-c, #5fe8ff); }
+.rp-banner { position: fixed; top: calc(194px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9; min-width: 240px; max-width: min(92vw, 420px); padding: 11px 16px; border-radius: 12px; background: rgba(8, 13, 20, .94); color: #fff; border: 2px solid #5fe8ff; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); backdrop-filter: blur(10px); }
+@media (min-width: 900px) { .rp-banner { top: calc(64px + env(safe-area-inset-top)); } }
+.rp-banner.danger { border-color: #ff4a3a; background: rgba(48, 8, 8, .95); animation: rpPulse .45s infinite alternate; }
+.rp-banner.safe { border-color: #6fe0a8; }
+.rp-banner b { display: block; font: 700 15px/1.3 'Galmuri11', var(--pix); letter-spacing: .02em; }
+.rp-banner small { display: block; margin-top: 4px; font-size: 12px; color: #c7d9ea; }
+.rp-banner .rp-prog { height: 5px; margin-top: 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.rp-banner .rp-prog i { display: block; height: 100%; background: #ffd84a; transition: width .15s linear; }
+@keyframes rpPulse { from { box-shadow: 0 0 12px rgba(255, 74, 58, .35); } to { box-shadow: 0 0 28px rgba(255, 74, 58, .85); } }
+.rp-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; }
+.rp-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; background: rgba(18, 28, 40, .9); color: #eef6ff; border: 1.5px solid rgba(95, 232, 255, .25); cursor: pointer; font: inherit; }
+.rp-card.on { border-color: var(--rp-c, #ffd84a); background: rgba(34, 46, 62, .96); box-shadow: 0 0 0 1px var(--rp-c, #ffd84a); }
+.rp-card b { display: block; font: 700 14px/1.2 'Galmuri11', var(--pix); color: var(--rp-c, #ffd84a); }
+.rp-card small { display: block; margin-top: 4px; font-size: 12px; color: #b7c8da; line-height: 1.35; }
+.rp-card span.tag-on { flex: 0 0 auto; font: 700 11px/1 'Galmuri11', var(--pix); padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.rp-chip { padding: 7px 11px; border-radius: 999px; background: rgba(20, 32, 46, .9); color: #dbe7f2; border: 1px solid rgba(95, 232, 255, .3); font: 600 12px/1 var(--pix); cursor: pointer; }
+.rp-chip.on { background: #ffd84a; color: #161103; border-color: #ffd84a; }
+.rp-role-pill { display: inline-block; margin-right: 4px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 800; color: #0a0f18; vertical-align: 1px; }
+body.rp-snap .w-top, body.rp-snap .w-stat, body.rp-snap .w-side, body.rp-snap .w-guest, body.rp-snap .w-joy, body.rp-snap .w-chat, body.rp-snap .w-emote, body.rp-snap .w-act, body.rp-snap .w-log, body.rp-snap .w-keys, body.rp-snap .rp-badge, body.rp-snap .rp-act, body.rp-snap .rp-banner, body.rp-snap #tags { opacity: 0 !important; pointer-events: none !important; }
