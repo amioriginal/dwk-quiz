@@ -58,8 +58,8 @@
     $('idAt').hidden = m !== 'ig';
     idIn.placeholder = m === 'ig' ? '인스타 아이디' : '유튜브 채널 이름 또는 @핸들'; idIn.setAttribute('aria-label', idIn.placeholder);
     idIn.setAttribute('inputmode', m === 'ig' ? 'email' : 'text');
-    $('passSub').textContent = m === 'ig' ? '인스타 아이디만 넣으면 좌석 번호와 챙길 짐을 찾아 줘. 연재 릴스에 댓글을 남기면 최대 10분 안에 좌석과 짐이 자동 반영돼.'
-      : '유튜브 채널 이름이나 @핸들을 넣으면 좌석 번호를 찾아 줘. 구독 공개 설정 시 10분마다 자동 반영돼.';
+    $('passSub').textContent = m === 'ig' ? '인스타 아이디만 넣으면 좌석 번호와 챙길 짐을 찾아 줘. 탑승권은 10분마다 자동 갱신돼.'
+      : '유튜브 채널 이름이나 @핸들을 넣으면 좌석 번호를 찾아 줘. 탑승권은 10분마다 자동 갱신돼.';
     if (!keep) { idIn.value = ''; ticket.hidden = true; showErr(''); }
   };
   $('srcIg').addEventListener('click', () => mode !== 'ig' && setMode('ig'));
@@ -114,15 +114,15 @@
     if (r.pred_seat > 1) {
       tSeat.textContent = `${seatNo(r.pred_seat)} 근처`;
       tClass.textContent = '예정 · 아직 확정 전';
-      tNote.textContent = `${r.ig_now ? `지금 인스타 팔로워 ${nf(r.ig_now)}명${r.ig_at ? `(${whenKo(r.ig_at)} 기준)` : ''}으로 낸 번호야. ` : ''}팔로우했다면 다음 좌석 반영 때 팔로우한 순서대로 진짜 번호가 새겨지고 「확정」으로 바뀌어. 더 일찍 팔로우했다면 이보다 앞 번호가 되고, 그사이 언팔로우가 있으면 몇 자리 달라질 수 있어.${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+      tNote.textContent = `탑승권은 10분마다 자동 갱신돼. 방금 돈워너노우호 연재 릴스에 댓글을 남겼다면 10분 뒤에 다시 검색해 봐!${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
     } else { // 예정 번호를 못 냈으면 숫자를 지어내지 않는다
-      tSeat.textContent = '좌석 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
-      tNote.textContent = `팔로우했다면 다음 좌석 반영 때 팔로우한 순서대로 좌석 번호가 새겨져.${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+      tSeat.textContent = '10분 이내 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
+      tNote.textContent = `탑승권은 10분마다 자동 갱신돼. 방금 돈워너노우호 연재 릴스에 댓글을 남겼다면 10분 뒤에 다시 검색해 봐!${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
     }
     const rows = [];
     if (lastAt) rows.push(metaLi('마지막 좌석 반영', lastAt));
-    rows.push(metaLi('다음 좌석 반영', r.next_list_at ? `${whenKo(r.next_list_at)} 예정` : '다음 명단 반영 때'));
-    rows.push(metaLi('짐(댓글)', r.bag ? '먼저 실렸어 · 연재 댓글은 10분마다 실려' : '돈워너노우호 연재 게시물에 단 첫 댓글이 10분 안에 짐으로 실려'));
+    rows.push(metaLi('갱신 주기', '10분마다 자동 갱신'));
+    rows.push(metaLi('짐(댓글)', r.bag ? '먼저 실렸어 · 10분 안에 좌석 확정' : '돈워너노우호 연재 릴스에 댓글을 남기면 10분 안에 좌석과 짐이 자동 반영돼'));
     rows.push(metaLi('탑승권 저장', '확정되면 저장할 수 있어'));
     tMeta.replaceChildren(...rows); tMeta.hidden = false;
   };
