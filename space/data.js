@@ -117,7 +117,7 @@ window.DWK = {
     //   invite: 초대 링크 world.html?boss=<초대말> 의 초대말(여러 개 가능 · 바꾸면 옛 링크는 새 기기에서 안 열린다 · 이미 들어온 기기는 유지)
     //   keyword: 인스타 댓글에 남기라고 안내할 말 · applied: 영상에 실제 반영한 피드백만 { ep:'7편', who:'@아이디', what:'반영 내용' }
     boss: { invite: ['일해'], keyword: '일해', handle: '@dontwannaknow.kr', applied: [] },
-    providers: ['kakao', 'google'],   // 켜 둔 소셜 로그인: 카카오(1순위 · 인앱 허용) · 구글(2순위) (2026-11-29 실측 연동 완료)
+    providers: ['kakao', 'custom:naver', 'google'],   // 켜 둔 소셜 로그인: 카카오(1순위) · 네이버(2순위 · 2026-12-04 연동) · 구글(3순위)
     // 네이버 추가 시: 네이버 개발자센터 앱 등록(대표 계정) → Supabase 사용자 지정 OAuth 등록 → 여기에 'custom:naver' 추가 (2026-11-30 C안 · 대기)
     emailLogin: false,                // 이메일 6자리 인증(카카오·구글 없는 사람용). 공개 발송 SMTP(Resend 등) 연결 뒤 true (2026-11-30 A안 · 서버 설정 완료)
     phoneLogin: false,                // 휴대폰 SMS 6자리 일반 가입 (아이폰·갤럭시 WebOTP 자동완성 · 솔라피 발신번호 연결 뒤 true)
