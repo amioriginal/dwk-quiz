@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as K from './dwk-char.js?v=8';
+import * as K from './dwk-char.js?v=9';
 import { createNet } from './dwk-net.js?v=8';
 import { makeShip } from './dwk-ship.js?v=3';
 
@@ -357,7 +357,7 @@ FAC.filter(f => !f.small).forEach(f => { const t = makeTag('fac', f.name); if (f
 
 // ───────── 캐릭터 ─────────
 const player = { root: new THREE.Group(), ch: null, vel: new V3(), target: null, moving: false, onceUntil: 0, tag: null };
-player.root.position.set((Math.random() - 0.5) * 3, 0, -10.6 - Math.random() * 1.4); player.root.rotation.y = Math.PI; scene.add(player.root); // 여럿이 같은 자리에 겹치지 않게 흩뜨린다 · 북쪽 큰길 시작점에 내려 탑승구·우주선을 보고 선다(2026-11-27 — 카메라(뒤 약 9칸)가 분수보다 앞에 오도록)
+player.root.position.set((Math.random() - 0.5) * 3, 0, -18.5 - Math.random() * 1.4); player.root.rotation.y = Math.PI; scene.add(player.root); // 확장 광장 북쪽 큰길에 내려 탑승구·거대 우주선이 정면에 꽉 차게 선다
 // 다른 화면에서 「← 우주 광장」으로 돌아오면(?from=) 방금 나갔던 시설 바로 앞에 선다 — 시설 표가 만들어진 뒤 backFrom()에서 옮긴다
 async function dress(holder, code) {
   const ch = await KX.makeCharacter(typeof code === 'string' ? K.decodeChar(code) : code); if (!ch) return null;
@@ -498,15 +498,17 @@ function stepNear() {
 }
 $('#act').onclick = () => nearFac?.open();
 
-// ───────── 다른 주민(실시간) ─────────
+// ───────── 다른 주민(실시간 · OneState RP식 AOI: 내 반경 28m 안의 가까운 최대 36명만 3D 렌더·애니메이션) ─────────
 const peers = new Map(); let room = null;
+const AOI_MAX = 36, AOI_R = 28; let aoiT = 0;
 function peerObj(id) {
   let o = peers.get(id); if (o) return o;
-  o = { root: new THREE.Group(), ch: null, code: null, cur: new V3(), tgt: new V3(), ry: 0, tag: makeTag('', '…'), seen: Date.now() }; o.tag.obj = o.root; o.tag.h = 1.45; scene.add(o.root); peers.set(id, o); return o;
+  o = { root: new THREE.Group(), ch: null, code: null, dressed: null, cur: new V3(), tgt: new V3(), ry: 0, tag: makeTag('', '…'), seen: Date.now(), inAoi: false };
+  o.root.visible = false; o.tag.obj = o.root; o.tag.h = 1.55; scene.add(o.root); peers.set(id, o); return o;
 }
 function onPeer(p) {
   const o = peerObj(p.id);
-  if (p.code && p.code !== o.code) { o.code = p.code; dress(o, p.code); }
+  if (p.code && p.code !== o.code) o.code = p.code; // 실제 3D 메시 생성은 AOI 안에 들어올 때만(수천 명 동접 대비)
   if (p.name) o.tag.el.querySelector('.nm').textContent = p.name;
   if (p.st) { o.tgt.set(p.st.x, 0, p.st.z); o.ry = p.st.r; if (!o.placed) { o.cur.copy(o.tgt); o.placed = true; } }
   o.seen = Date.now(); updateOnline();
@@ -514,7 +516,7 @@ function onPeer(p) {
 function onLeave({ id }) { const o = peers.get(id); if (!o) return; scene.remove(o.root); o.tag.el.remove(); tags.delete(o.tag); peers.delete(id); updateOnline(); }
 function updateOnline() {
   const n = peers.size + 1; const e = $('#online');
-  e.textContent = net.mode === 'local' ? (n > 1 ? `시험판 · 이 기기 창 ${n}개` : '시험판 · 나 혼자') : `지금 ${n}명`;
+  e.textContent = net.mode === 'local' ? (n > 1 ? `시험판 · 이 기기 창 ${n}개` : '시험판 · 나 혼자') : `지금 ${n.toLocaleString('ko-KR')}명`;
 }
 let sendT = 0, wasMoving = false;
 function stepNet(now) {
@@ -522,11 +524,31 @@ function stepNet(now) {
   if ((player.moving && now - sendT > 400) || /* 1초 2.5번 — 2026-11-22 실서버 시험: 무료 한도는 프로젝트 전체 초당 신호 수(약 600)라 1초 6번이면 10명 남짓에서 끊겼다 */ (!player.moving && wasMoving)) { sendT = now; room.move({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +player.root.rotation.y.toFixed(2) }); }
   wasMoving = player.moving;
 }
+function refreshAOI() {
+  const px = player.root.position.x, pz = player.root.position.z;
+  const near = [];
+  for (const o of peers.values()) {
+    const dx = o.cur.x - px, dz = o.cur.z - pz, d2 = dx * dx + dz * dz;
+    if (d2 <= AOI_R * AOI_R) near.push([d2, o]);
+    else { o.inAoi = false; o.root.visible = false; o.tag.el.style.display = 'none'; }
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i][1];
+    const vis = i < AOI_MAX;
+    o.inAoi = vis; o.root.visible = vis;
+    if (!vis) o.tag.el.style.display = 'none';
+    else if (o.code && o.dressed !== o.code) { o.dressed = o.code; dress(o, o.code); }
+  }
+}
 function stepPeers(dt) {
+  const now = performance.now();
+  if (now - aoiT > 250) { aoiT = now; refreshAOI(); }
   for (const o of peers.values()) {
     const d = o.cur.distanceTo(o.tgt); o.cur.lerp(o.tgt, Math.min(1, dt * 8)); o.root.position.copy(o.cur);
+    if (!o.inAoi) continue; // AOI 밖 유저는 회전·애니메이션·드로우콜 0
     let dr = o.ry - o.root.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); o.root.rotation.y += dr * Math.min(1, dt * 10);
-    if (o.ch && !(o.onceUntil > performance.now())) o.ch.anim(d > 0.04 ? 'walk' : 'idle'); o.ch?.mixer.update(dt);
+    if (o.ch && !(o.onceUntil > now)) o.ch.anim(d > 0.04 ? 'walk' : 'idle'); o.ch?.mixer.update(dt);
   }
 }
 

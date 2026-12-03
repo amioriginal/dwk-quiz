@@ -47,6 +47,15 @@ body.pass .mark img { width: 24px; height: 24px; border-radius: 50%; display: bl
 .ticket .btn.done { opacity: .6; pointer-events: none; }
 .ticket .btn[hidden] { display: none; }
 
+/* 하단 탑승 안내 정적 가이드 (SpaceX/NASA 무채색 · 검색/심사 가독성 확보) */
+.p-guide { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.p-guide h2 { font: 700 18px/1.3 var(--sans); letter-spacing: -.02em; color: var(--fg); }
+.pg-grid { display: grid; gap: 12px; }
+@media (min-width: 720px) { .pg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pg-item { padding: 16px; border: 1px solid var(--line); border-radius: 4px; background: #060609; display: grid; gap: 7px; align-content: start; }
+.pg-item h3 { font: 700 13.5px/1.35 var(--sans); color: var(--fg); word-break: keep-all; }
+.pg-item p { font: 400 12.5px/1.65 var(--sans); color: var(--fg2); word-break: keep-all; text-wrap: pretty; }
+
 .pass .live { margin: 10px 0 0; font: 500 13px/1.5 var(--sans); color: var(--fg3); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; word-break: keep-all; }
 .pass .live b { color: var(--fg2); font-weight: 600; }
 .pass .live[hidden] { display: none; }
