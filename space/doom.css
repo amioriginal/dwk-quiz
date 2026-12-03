@@ -81,6 +81,7 @@ body.world.doom .w-keys kbd { background: rgba(255, 255, 255, .12); color: #fff;
   .rp-banner b { font-size: 13px; }
   .rp-banner small { font-size: 11px; }
   body.world .w-side { display: grid; grid-template-columns: repeat(2, 46px); gap: 6px; }
+  body.world .w-chat { left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: min(460px, calc(100vw - 240px)) !important; max-width: calc(100vw - 240px) !important; }
 }
 .rp-banner.danger { border-color: #ff4a3a; background: rgba(48, 8, 8, .95); animation: rpPulse .45s infinite alternate; }
 .rp-banner.safe { border-color: #6fe0a8; }

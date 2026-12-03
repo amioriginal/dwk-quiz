@@ -172,7 +172,8 @@ export function install(EXT) {
   function openWall() {
     EXT.sheet('좌석 벽',
       el('p', { class: 'lead' }, '탑승하면 좌석 번호와 인스타 아이디가 이 벽에 새겨져.'),
-      el('ul', { class: 'list' }, (S.wall || []).slice(0, 6).map(s => el('li', {}, el('span', { class: 'n' }, el('b', {}, seatNo(s.no)), el('small', {}, '@' + s.id))))),
+      el('ul', { class: 'list' },
+        ...(S.wall || []).slice(0, 6).map(s => el('li', {}, el('span', { class: 'n' }, el('b', {}, seatNo(s.no)), el('small', {}, '@' + s.id)))),
         el('li', { class: 'lb-next' }, el('span', { class: 'n' }, el('b', {}, seatNo(S.boarded + 1)), el('small', {}, `다음 자리 · ${n(S.boarded)}명 다음이 너야`)))),
       el('a', { class: 'btn k sun', href: D.site.links.instagram, target: '_blank', rel: 'noopener' }, ic('heart'), '팔로우하고 내 자리 받기'),
       el('a', { class: 'btn k', href: 'pass.html' }, ic('board'), '내 탑승권 찾기'),

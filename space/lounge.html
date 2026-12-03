@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko" data-style="space">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://yvjhsqbymgomicjqmuok.supabase.co wss://yvjhsqbymgomicjqmuok.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우주선 회의실 · 돈워너노우</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
+<link rel="stylesheet" href="lounge.css?v=7">
+</head>
+<body class="chat-app">
+<!-- 돈워너노우호 라운지 v4 (2026-12-04 · 비공개 로컬 미리보기 · 고급 라이트 채팅 3종 레퍼런스 비교) -->
+<div class="shell">
+  <!-- 우주 배경 레이어 (은하수 캔버스 / 지구 궤도 배경) -->
+  <div class="space-bg" aria-hidden="true">
+    <div class="space-nebula"></div>
+    <div class="space-earth"></div>
+    <canvas id="starCanvas"></canvas>
+  </div>
+  <!-- 상단 반투명 글래스 헤더 -->
+  <header class="topbar">
+    <a class="back" href="start.html" aria-label="처음으로">←</a>
+    <div class="room-meta">
+      <h1>우주선 회의실</h1>
+      <span class="online"><i class="dot" aria-hidden="true"></i>142</span>
+    </div>
+    <div class="style-sw" role="group" aria-label="배경 비교">
+      <button type="button" data-s="space" class="on">은하수</button>
+      <button type="button" data-s="earth">지구 궤도</button>
+      <button type="button" data-s="apple">라이트</button>
+    </div>
+  </header>
+
+  <!-- 1줄 접힘 AI 회의 요약 바 (글래스 플로팅) -->
+  <section class="summary-wrap" aria-label="AI 회의 요약">
+    <button type="button" class="sum-bar" id="sumToggle" aria-expanded="false" aria-controls="sumPanel">
+      <span class="sum-tag">AI 요약</span>
+      <span class="sum-line" id="sumLine">브라키오사우루스 “목만 빼고 태우자” 우세 · 통과 64%</span>
+      <span class="sum-chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="sum-panel" id="sumPanel" hidden>
+      <div class="sum-head">
+        <span>방금까지 회의 요약</span>
+        <span class="sum-time">3분 전 자동 갱신</span>
+      </div>
+      <ul class="sum-list">
+        <li><b>지금 쟁점</b> 브라키오사우루스 목이 짐칸 천장을 뚫는지 논쟁 중</li>
+        <li><b>최다 공감</b> “기내식 샐러드 담당으로 채용하면 조건부 통과”</li>
+        <li><b>선장 공지</b> 오늘 저녁 7시 다음 편 인스타 업로드 예정</li>
+      </ul>
+      <div class="sum-poll">
+        <div class="sp-top">
+          <span>오늘의 심사 · 브라키오사우루스</span>
+          <span class="sp-cnt" id="agTotal">412명</span>
+        </div>
+        <div class="poll">
+          <button type="button" class="poll-btn" data-opt="a">
+            <span class="poll-bar" id="barA" style="width:64%"></span>
+            <span class="poll-txt"><b>통과</b> <em>64%</em></span>
+          </button>
+          <button type="button" class="poll-btn" data-opt="b">
+            <span class="poll-bar" id="barB" style="width:36%"></span>
+            <span class="poll-txt"><b>탈락</b> <em>36%</em></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 실시간 채팅 스트림 -->
+  <main class="stream" id="stream" aria-live="polite">
+    <div class="day-sep"><span>오늘 · 12월 4일</span></div>
+    <ol class="chat-list" id="chatList"></ol>
+  </main>
+
+  <!-- 하단 플로팅 도크 입력 바 -->
+  <footer class="composer">
+    <form class="send-form" id="sendForm" autocomplete="off">
+      <button type="button" class="my-av-btn" id="astroOpenBtn" title="내 우주인 꾸미기" aria-label="내 우주인 꾸미기"></button>
+      <button type="button" class="role-btn" id="roleBtn" title="내 역할 바꾸기">짐검사원</button>
+      <input class="inp" id="msgIn" type="text" maxlength="140" placeholder="메시지 보내기..." aria-label="메시지 입력">
+      <button type="submit" class="sbtn" aria-label="보내기">↑</button>
+    </form>
+  </footer>
+</div>
+
+<!-- 내 우주인 만들기 시트 (5초 커스텀 · 로컬 미리보기) -->
+<div class="sheet-bg" id="astroSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="astroTitle">
+    <div class="sh-head">
+      <h2 id="astroTitle">내 우주인 만들기</h2>
+      <button type="button" class="sh-x" id="astroClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="sh-preview">
+      <div class="astro-stage" id="astroStage"></div>
+      <div class="astro-card-info">
+        <div class="ac-row"><span class="medal is-first">퍼스트</span><b>나</b><span id="acRole">짐검사원</span></div>
+        <p class="ac-sub">채팅 아바타·탑승권·다음 릴스 출연에 그대로 쓰여.</p>
+      </div>
+    </div>
+    <div class="sh-sec">
+      <span class="sh-lbl">우주복 색</span>
+      <div class="swatches" id="suitPicker"></div>
+    </div>
+    <div class="sh-sec">
+      <span class="sh-lbl">헬멧 표정</span>
+      <div class="opt-row" id="visorPicker"></div>
+    </div>
+    <div class="sh-sec">
+      <span class="sh-lbl">장식</span>
+      <div class="opt-row" id="accPicker"></div>
+    </div>
+    <button type="button" class="sh-save" id="astroSave">이 우주인으로 탑승하기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js?v=21"></script>
+<script src="wait-gate.js?v=1"></script>
+<script src="dwk-account.js?v=15"></script>
+<script src="lounge.js?v=7"></script>
+</body>
+</html>
