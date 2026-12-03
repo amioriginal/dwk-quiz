@@ -58,7 +58,7 @@
     $('idAt').hidden = m !== 'ig';
     idIn.placeholder = m === 'ig' ? '인스타 아이디' : '유튜브 채널 이름 또는 @핸들'; idIn.setAttribute('aria-label', idIn.placeholder);
     idIn.setAttribute('inputmode', m === 'ig' ? 'email' : 'text');
-    $('passSub').textContent = m === 'ig' ? '로그인·비밀번호 없이 인스타 아이디만 넣으면 좌석 번호를 찾아 줘. 좌석은 팔로우한 순서대로 새겨져.'
+    $('passSub').textContent = m === 'ig' ? '인스타 아이디만 넣으면 좌석 번호와 챙길 짐을 찾아 줘. 연재 릴스에 댓글을 남기면 최대 10분 안에 좌석과 짐이 자동 반영돼.'
       : '유튜브 채널 이름이나 @핸들을 넣으면 좌석 번호를 찾아 줘. 구독 공개 설정 시 10분마다 자동 반영돼.';
     if (!keep) { idIn.value = ''; ticket.hidden = true; showErr(''); }
   };
