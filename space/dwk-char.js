@@ -203,8 +203,39 @@ export function makeHat(id) {
   return g;
 }
 
-// ───────── 2026-12-04 프로 스타일라이즈드 3D 캐릭터 (KayKit CC0 공식 GLB · 풀 본 리깅 + 76개 애니메이션) ─────────
-const KAYKIT_MODELS = ['Rogue', 'Knight', 'Mage', 'Barbarian'];
+// ───────── 2026-12-04 프로 스타일라이즈드 3D 캐릭터 (KayKit CC0 공식 GLB · 옷장 커스텀 + 맞짱 애니메이션) ─────────
+export const KAYKIT_MODELS = ['Knight', 'Rogue', 'Mage', 'Barbarian'];
+export const KAYKIT_LABELS = ['우주 기사', '사이버 로그', '별빛 마법사', '짐칸 파이터'];
+export const WARDROBE_TINTS = [
+  { id: 'orig', name: '원본', hex: null },
+  { id: 'black', name: '올블랙', hex: 0x3b4252 },
+  { id: 'gold', name: '골드', hex: 0xffd866 },
+  { id: 'cyan', name: '사이버', hex: 0x70f0ff },
+  { id: 'red', name: '크림슨', hex: 0xff6b6b },
+  { id: 'purple', name: '네온퍼플', hex: 0xb78cff },
+  { id: 'green', name: '에메랄드', hex: 0x72f0a8 },
+  { id: 'pink', name: '핫핑크', hex: 0xff8ec8 },
+  { id: 'orange', name: '오렌지', hex: 0xffa952 },
+  { id: 'navy', name: '딥네이비', hex: 0x6c8cff },
+  { id: 'ice', name: '아이스', hex: 0xc8f0ff },
+  { id: 'bronze', name: '브론즈', hex: 0xd99b66 },
+];
+export const BACK_ITEMS = [
+  { id: 'none', name: '없음' },
+  { id: 'jetpack', name: '제트팩' },
+  { id: 'angel', name: '천사 날개' },
+  { id: 'devil', name: '악마 날개' },
+  { id: 'ring', name: '사이버 링' },
+];
+export const WEAPONS = [
+  { id: 'none', name: '맨손' },
+  { id: 'saber', name: '광선검' },
+  { id: 'bat', name: '야구방망이' },
+  { id: 'hammer', name: '황금 해머' },
+  { id: 'pan', name: '프라이팬' },
+  { id: 'wand', name: '별빛 지팡이' },
+];
+
 const kaykitCache = {};
 const loadKayKit = (name) => (kaykitCache[name] ||= loader.loadAsync(`assets/kaykit/${name}.glb`).catch((e) => { console.warn('KayKit 캐릭터 못 불러옴', name, e); return null; }));
 
@@ -218,25 +249,104 @@ const KK_ANIM_MAP = {
   'emote-yes': 'Cheer',
   'emote-no': 'Block',
   'interact-right': 'Interact',
+  attack1: '1H_Melee_Attack_Chop',
+  attack2: '1H_Melee_Attack_Slice_Horizontal',
+  dodge: 'Dodge_Forward',
+  hit: 'Block_Hit',
   die: 'Death_A',
 };
 
-// 무기/방패 등 판타지 장비 메시는 우주 광장 톤에 맞게 깔끔히 숨김
 const HIDE_NODE_RE = /sword|shield|axe|staff|wand|dagger|crossbow|quiver|book|mug|2h_|1h_/i;
 
-export async function makeCharacter(s) {
+function makeBackMesh(id) {
+  const g = new THREE.Group();
+  const mk = (geo, col, em = 0, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: em || 0, emissiveIntensity: em ? 1.1 : 0, roughness: 0.35, metalness: 0.25 }));
+    m.position.set(x, y, z); return m;
+  };
+  if (id === 'jetpack') {
+    g.add(mk(new THREE.BoxGeometry(0.46, 0.52, 0.24), 0xe6edf5, 0, 0, 0.05, -0.28));
+    for (const sx of [-0.14, 0.14]) {
+      g.add(mk(new THREE.CylinderGeometry(0.09, 0.09, 0.48, 10), 0x5fe8ff, 0, sx, 0.05, -0.38));
+      g.add(mk(new THREE.SphereGeometry(0.075, 8, 6), 0x5fe8ff, 0x5fe8ff, sx, -0.22, -0.38));
+    }
+  } else if (id === 'angel' || id === 'devil') {
+    const col = id === 'angel' ? 0xffffff : 0x261018;
+    const em = id === 'angel' ? 0xbbe8ff : 0xff2a4a;
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Group(); w.position.set(sx * 0.2, 0.18, -0.26); w.rotation.y = sx * 0.45;
+      w.add(mk(new THREE.BoxGeometry(0.68, 0.24, 0.06), col, em, sx * 0.32, 0.08, 0));
+      w.add(mk(new THREE.BoxGeometry(0.48, 0.18, 0.05), col, em, sx * 0.24, -0.1, 0));
+      g.add(w);
+    }
+  } else if (id === 'ring') {
+    g.add(mk(new THREE.TorusGeometry(0.55, 0.045, 8, 28), 0x5fe8ff, 0x5fe8ff, 0, 0.25, -0.32));
+  }
+  return g;
+}
+
+function makeWeaponMesh(id) {
+  const g = new THREE.Group();
+  const mk = (geo, col, em = 0, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: em || 0, emissiveIntensity: em ? 1.5 : 0, roughness: 0.3, metalness: 0.4 }));
+    m.position.set(x, y, z); return m;
+  };
+  if (id === 'saber') {
+    g.add(mk(new THREE.CylinderGeometry(0.04, 0.045, 0.28, 8), 0x262f3d, 0, 0, 0.1, 0));
+    g.add(mk(new THREE.CylinderGeometry(0.032, 0.025, 1.05, 8), 0x5fe8ff, 0x5fe8ff, 0, 0.72, 0));
+  } else if (id === 'bat') {
+    g.add(mk(new THREE.CylinderGeometry(0.065, 0.03, 0.98, 10), 0xd89b52, 0, 0, 0.48, 0));
+    g.add(mk(new THREE.CylinderGeometry(0.034, 0.034, 0.22, 8), 0x1f2430, 0, 0, 0.1, 0));
+  } else if (id === 'hammer') {
+    g.add(mk(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 8), 0x5a3e28, 0, 0, 0.46, 0));
+    g.add(mk(new THREE.BoxGeometry(0.48, 0.26, 0.26), 0xffd84a, 0x996b00, 0, 0.94, 0));
+  } else if (id === 'pan') {
+    g.add(mk(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), 0x1e222b, 0, 0, 0.22, 0));
+    g.add(mk(new THREE.CylinderGeometry(0.28, 0.26, 0.07, 16).rotateX(Math.PI / 2), 0x2a303d, 0, 0, 0.62, 0));
+  } else if (id === 'wand') {
+    g.add(mk(new THREE.CylinderGeometry(0.026, 0.032, 0.85, 8), 0x7a4be0, 0, 0, 0.42, 0));
+    g.add(mk(new THREE.OctahedronGeometry(0.14, 0), 0xffd84a, 0xffd84a, 0, 0.92, 0));
+  }
+  g.rotation.x = Math.PI / 2;
+  return g;
+}
+
+export async function makeCharacter(s, extra = null) {
   s = normalizeChar(s);
-  const modelName = KAYKIT_MODELS[s.b % KAYKIT_MODELS.length];
+  const w = extra || DC.store.get('dwk_wardrobe_v1', null) || {};
+  const modelIdx = Number.isInteger(w.model) ? w.model : (s.b % KAYKIT_MODELS.length);
+  const modelName = KAYKIT_MODELS[modelIdx % KAYKIT_MODELS.length];
   const gl = await loadKayKit(modelName);
   if (!gl) return null;
 
   const o = SkeletonUtils.clone(gl.scene);
+  const tintDef = WARDROBE_TINTS.find(t => t.id === w.tint);
   o.traverse(m => {
     if (HIDE_NODE_RE.test(m.name || '')) { m.visible = false; return; }
-    if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
+    if (m.isMesh) {
+      m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false;
+      if (tintDef && tintDef.hex && m.material) {
+        m.material = m.material.clone();
+        m.material.color.setHex(tintDef.hex);
+      }
+    }
   });
 
-  // 원본 키를 재서 기존 규격(키 ≈ 0.78 · world.js CH_S=1.75 → 약 1.36m)에 맞춤
+  // 뼈에 모자·등 장식·손 무기 부착
+  const headBone = o.getObjectByName('head');
+  const chestBone = o.getObjectByName('chest');
+  const handBone = o.getObjectByName('handslot.r') || o.getObjectByName('hand.r');
+  const hatId = w.hat || HATS[s.hat];
+  if (headBone && hatId && hatId !== 'none') {
+    const hw = new THREE.Group(); hw.add(makeHat(hatId)); hw.scale.setScalar(0.36); hw.position.set(0, 0.62, 0); headBone.add(hw);
+  }
+  if (chestBone && w.back && w.back !== 'none') {
+    chestBone.add(makeBackMesh(w.back));
+  }
+  if (handBone && w.weapon && w.weapon !== 'none') {
+    handBone.add(makeWeaponMesh(w.weapon));
+  }
+
   const box = new THREE.Box3().setFromObject(o);
   const rawH = Math.max(0.1, box.max.y - box.min.y);
   const sc = 0.78 / rawH;
@@ -267,7 +377,7 @@ export async function makeCharacter(s) {
     if (still) { a.paused = false; mixer.setTime(clip.duration * P.t); }
   }
 
-  function anim(name, { once = false, fade = 0.16 } = {}) {
+  function anim(name, { once = false, fade = 0.14 } = {}) {
     const clip = clipOf(name);
     if (!clip) return 0;
     const a = mixer.clipAction(clip);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as K from './dwk-char.js?v=9';
+import * as K from './dwk-char.js?v=10';
 import { createNet } from './dwk-net.js?v=8';
 import { makeShip } from './dwk-ship.js?v=3';
 
@@ -44,20 +44,17 @@ const canvas = $('#scene');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#loading').classList.remove('ship'); $('#loading').innerHTML = '<p>이 기기에선 3D 광장을 열 수 없어<br><br><a class="k sun" style="padding:14px 18px" href="arcade.html">아케이드로 가기</a></p>'; throw e; }
-let DPR = Math.min(devicePixelRatio, fine ? 2 : 1.75); renderer.setPixelRatio(DPR); // 폰 1.5→1.75(11-22 대표 「3D 품질 극상」) — 느리면 아래 autoQuality 가 3초마다 한 단계씩 낮춘다
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-// 휴대폰(터치)은 실시간 그림자를 끄고 캐릭터 발밑에 가벼운 원형 그림자만 둔다 — 그림자 계산이 그리기 횟수를 두 배로 만들어 끊김의 큰 몫이었다(2026-11-20 실측)
 const LITE = !fine || Q.get('lite') === '1';
-if (Q.has('film') || (SHOT && !Q.has('ui'))) document.documentElement.classList.add('film'); // 첫 화면 배경 영상 촬영용: 화면 장치를 전부 숨긴다
-// 그림자: PC는 매 장면 계산. 폰은 「한 번 굽는 그림자」 — 움직이지 않는 건물·나무·벤치 그림자를 가끔(15초)만 다시 그리고, 캐릭터는 발밑 원형 그림자.
-// (11-20 폰 실측: 매 장면 그림자가 그리기 횟수를 두 배로 만들어 끊김의 큰 몫이었다 → 그때는 폰 그림자를 통째로 껐다. 11-22 대표 「3D 품질 극상」 → 굽는 방식으로 되살림)
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
+let DPR = Math.min(devicePixelRatio, LITE ? 1.6 : 1.75); renderer.setPixelRatio(DPR); // 2026-12-04 삼각형 60% 감량 후 선명한 화질 복구(UI 설정에서 저/중/고 즉시 전환 가능)
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+if (Q.has('film') || (SHOT && !Q.has('ui'))) document.documentElement.classList.add('film');
+renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = THREE.PCFShadowMap; // 모바일은 캐릭터 원형 그림자로 경량화(실시간 그림자 패스 제거)
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070815);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x2a2550, 1.5));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(9, 18, 7 - 12); sun.target.position.set(0, 0, -12); scene.add(sun.target); sun.castShadow = true; // 빛 방향은 그대로, 그림자 범위 중심만 광장+대기장 가운데로
-sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(9, 18, 7 - 12); sun.target.position.set(0, 0, -12); scene.add(sun.target); sun.castShadow = !LITE;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun);
 const rim = new THREE.DirectionalLight(0x8fb8ff, 0.9); rim.position.set(-10, 6, -12); scene.add(rim);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 60 : 50; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
@@ -344,7 +341,7 @@ W.ads.forEach((ad, i) => {
     const [fx, fz] = polar(r - 1.6, a + 0.08); jobs.push(prop(['nature/flower_redA.glb', 'nature/flower_yellowA.glb', 'nature/flower_purpleA.glb'][i % 3], 0.48, fx, fz, i));
   }
   for (const a of [0.36, -0.36, 1.25, -1.25, 2.5, -2.5]) { const [x, z] = polar(8.2, a); const b = await prop('holiday/bench.glb', 0.75, x, z, a + Math.PI); if (b) COL.push({ x, z, r: 0.7 }); }
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.31; const [x, z] = polar(17.5, a); jobs.push(prop('holiday/lantern.glb', 1.35, x, z)); if (LITE) continue; const l = new THREE.PointLight(0xffc06a, 1.6, 5, 2); l.position.set(x, 1.4, z); world.add(l); } // 휴대폰: 점광원 8개 = 화면 모든 점마다 8번 더 계산 → 빼고 빛 번짐 그림(world-life lampGlow)만
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.31; const [x, z] = polar(17.5, a); jobs.push(prop('holiday/lantern.glb', 1.35, x, z)); } // 2026-12-04 렉 경량화: 점광원 10개 제거(발광 텍스처로 대체)
   await Promise.all(jobs);
 })();
 
@@ -1000,7 +997,7 @@ const EXT = {
   warm, LITE, dress, bakeShadows, CH_S, V3, Q, stepCameraSnap: () => stepCamera(0, true), get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
 };
 window.__EXT = EXT;
-const EXT_MODULES = ['./world-doom.js?v=2', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=9', './world-rp.js?v=3'];
+const EXT_MODULES = ['./world-doom.js?v=2', './world-life.js?v=8', './world-social.js?v=6', './world-pets.js?v=3', './world-spaceport.js?v=4', './world-secrets.js?v=1', './world-boss.js?v=10', './world-lobby.js?v=10', './world-rp.js?v=9'];
 Promise.allSettled(EXT_MODULES.map(m => import(m).then(x => { curMod = m.slice(2).split('.')[0]; try { x.install?.(EXT); } finally { curMod = 'late'; } }).catch(e => console.warn('확장 모듈 건너뜀', m, e.message))))
   .then(() => warm()).then(() => { perf.ready = true; setTimeout(warm, 2500); setTimeout(warm, 7000); if (LITE) { shadowSample(); setTimeout(bakeShadows, 1500); setTimeout(bakeShadows, 8000); setInterval(bakeShadows, 15000); } }); // 늦게 불러온 캐릭터·NPC 까지 두 번 더
 

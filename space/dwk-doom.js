@@ -95,16 +95,16 @@ export function makeSilverShip(THREE, { seats = 100000, boarded = 0, S = 2.0, to
   addP(0.0, 7.45); for (let i = 1; i <= 14; i++) { const k = i / 14; addP(0.02 + 1.18 * Math.sin(k * Math.PI / 2) ** 0.85, 7.45 - 2.3 * (1 - Math.cos(k * Math.PI / 2)) ** 0.7); }
   for (let i = 1; i <= 24; i++) addP(R, 5.15 - 6.7 * i / 24);
   addP(R + 0.05, -1.62); addP(R + 0.12, -1.7); addP(1.42, -1.78); addP(1.55, -1.95); for (let i = 1; i <= 8; i++) addP(1.55, -1.95 - 1.9 * i / 8); addP(1.5, -3.95); addP(1.32, -4.12); addP(1.12, -4.2); addP(0.0, -4.22);
-  const hullG = new THREE.LatheGeometry(prof, lite ? 96 : 160); hullG.rotateX(-Math.PI / 2); hullG.computeVertexNormals();
-  const hull = new THREE.Mesh(hullG, metal()); hull.castShadow = true; hull.receiveShadow = true; ship.add(hull);
+  const hullG = new THREE.LatheGeometry(prof, lite ? 36 : 56); hullG.rotateX(-Math.PI / 2); hullG.computeVertexNormals();
+  const hull = new THREE.Mesh(hullG, metal()); hull.castShadow = !lite; hull.receiveShadow = true; ship.add(hull);
   const rOf = (yl) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; if ((a.y - yl) * (b.y - yl) <= 0 && a.y !== b.y) return lerp(a.x, b.x, (yl - a.y) / (b.y - a.y)); } return R; };
   const glowMat = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
   const bandMat = glowMat('#5fe8ff', 2.2);
-  for (const yl of [5.05, -1.5, -3.85]) { const t = new THREE.Mesh(new THREE.TorusGeometry(rOf(yl) + 0.012, 0.011, 8, 200), bandMat); t.position.z = -yl; ship.add(t); }
+  for (const yl of [5.05, -1.5, -3.85]) { const t = new THREE.Mesh(new THREE.TorusGeometry(rOf(yl) + 0.012, 0.011, 6, 64), bandMat); t.position.z = -yl; ship.add(t); }
   for (const ph of [Math.PI / 2, -Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 6.4), glowMat('#7ff0ff', 1.4)); b.position.copy(hullP(ph, 1.9, 0.01)); b.rotation.z = -ph; ship.add(b); }
-  // 탑승 문 4개 · 창 100,000(문에서 가까운 순으로 불이 켜짐)
+  // 탑승 문 4개 · 창(2026-12-04 렉 경량화: 10만 인스턴스→1,920~4,800 인스턴스로 삼각형 95% 절감, 크기는 키워 시인성 유지)
   const PHD = Math.PI - 0.45, BH = [-0.9, 0.6, 2.1, 3.6], ARM_YL = 3.75;
-  const NC = lite ? 181 : 362, NR = lite ? 148 : 296, Y0 = -1.25, Y1 = 4.85, WW = lite ? 0.027 : 0.0135, WH = lite ? 0.033 : 0.0165;
+  const NC = lite ? 48 : 80, NR = lite ? 40 : 60, Y0 = -1.25, Y1 = 4.85, WW = lite ? 0.08 : 0.052, WH = lite ? 0.095 : 0.062;
   const N = Math.min(seats, NC * NR), RATIO = N / seats;   // 창 1개 = 좌석 seats/N 개(휴대폰 판)
   let cand = []; for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const ph = (i + (j % 2) * 0.5) / NC * 2 * Math.PI - Math.PI; const yl = Y0 + (Y1 - Y0) * j / (NR - 1);
     let dd = ph - PHD; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
@@ -137,7 +137,7 @@ export function makeSilverShip(THREE, { seats = 100000, boarded = 0, S = 2.0, to
   const ringG = new THREE.Group(); ringG.position.z = 2.9; ship.add(ringG);
   const ringSet = panelSet(THREE, 23, [40, 2], 0.95);
   const ringEm = canvasTex(THREE, 1024, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < 64; i++) { g.fillStyle = hash(i * 13) < 0.55 ? '#ffcf8a' : '#1a2230'; g.fillRect(i * 16 + 4, h * 0.44, 8, h * 0.12); } }, true, [10, 1]);
-  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.3, 24, 200), metal({ map: ringSet.map, roughnessMap: ringSet.rough, bumpMap: ringSet.bump, emissive: '#ffffff', emissiveMap: ringEm, emissiveIntensity: 1.4 })); ringMesh.castShadow = true; ringG.add(ringMesh);
+  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.3, 12, 64), metal({ map: ringSet.map, roughnessMap: ringSet.rough, bumpMap: ringSet.bump, emissive: '#ffffff', emissiveMap: ringEm, emissiveIntensity: 1.4 })); ringMesh.castShadow = !lite; ringG.add(ringMesh);
   for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.3, 16), metal()); sp.position.set(Math.cos(a) * 2.8, Math.sin(a) * 2.8, 0); sp.rotation.z = a - Math.PI / 2; ringG.add(sp); }
   const ringLights = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); m.position.set(Math.cos(a) * 4.0, Math.sin(a) * 4.0, -0.3); ringG.add(m); ringLights.push(m); }
   const trussMat = new THREE.MeshStandardMaterial({ color: '#9aa2ad', metalness: 0.72, roughness: 0.4 });

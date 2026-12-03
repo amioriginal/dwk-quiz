@@ -5,7 +5,7 @@
 (function () {
   var D = window.DWK || {}, s = D.ship || {};
   var open = (+s.boarded || 0) >= (+s.openAt || 30000);
-  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // 2026-12-01: 공개 주소에서는 ?dev=1 이 안 통한다
+  var local = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname); // 공개 주소에서는 ?dev=1 이 안 통한다 · 같은 와이파이 폰 시험 허용(2026-12-04)
   if (open || (local && /[?&]dev=1(&|$)/.test(location.search))) return;
   location.replace('start.html#wait');
 })();

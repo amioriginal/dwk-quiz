@@ -6,7 +6,7 @@
      왼쪽 = 좌석 벽(스스로 건 탑승객) · 오른쪽 = 명예의 전당(world.js 에서 옮겨 둠).
    숫자는 data.js DWK.ship 한 곳(boarded · asOf · seats · openAt · wall). 가짜 숫자를 만들지 않는다 — 벽 아이디는 스스로 건 탑승객만(11-29). */
 import { makeMothership } from './dwk-ship.js?v=3';
-import { makeSilverShip } from './dwk-doom.js?v=1';
+import { makeSilverShip } from './dwk-doom.js?v=2';
 import { DOOM_ON } from './world-doom.js?v=1';
 const DOOR_FACE = Math.atan2(0.9, 0.43);   // 문이 바라볼 방향(atan2(x, z)) — 오른쪽 철골 탑 쪽 + 카메라 쪽으로 살짝
 
