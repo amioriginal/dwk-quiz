@@ -60,7 +60,7 @@ const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(9, 18, 7
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun);
 const rim = new THREE.DirectionalLight(0x8fb8ff, 0.9); rim.position.set(-10, 6, -12); scene.add(rim);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 60 : 50; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
 
 // 그래픽이 끊기면(휴대폰에서 앱을 내렸다 올릴 때 흔함) 다시 불러오기 안내
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (window.__glLost) return; const d = window.__glLost = el('div', { class: 'w-load' }, el('div', {}, el('p', {}, '화면이 잠깐 끊겼어'), el('button', { class: 'k sun', style: 'padding:14px 18px', type: 'button', onclick: () => location.reload() }, '다시 불러오기'))); document.body.append(d); });
