@@ -484,7 +484,7 @@
     else D.hall.forEach(e => h.append(el('div', { class: 'entry' }, `${e.week} · ${e.planet} — 만든 사람 ${e.by}` + (e.ep ? ` (행성 #${e.ep})` : ''))));
     const L = D.site.links, box = $('#homeLinks'); box.replaceChildren();
     const row = (href, name, note) => href ? el('a', { href, target: '_blank', rel: 'noopener' }, name, el('small', {}, note)) : el('div', { class: 'soon' }, name, el('small', {}, '곧 열림'));
-    box.append(row(L.instagram, '인스타그램', '@dontwannaknow.kr'), row(L.youtube, '유튜브 쇼츠', '@dontwannaknow_kr'), row(L.tiktok, '틱톡', '@dontwannaknow.kr'), row(L.facebook, '페이스북', 'dontwannaknow.kr'), row(L.kakao, '카톡 공지방', '새 편·이벤트 알림만'));
+    box.append(row(L.instagram, '인스타그램', '@dontwannaknow.kr'), row(L.youtube, '유튜브 쇼츠', '@dontwannaknow_kr'), row(L.tiktok, '틱톡', '@dontwannaknow_kr'), row(L.facebook, '페이스북', 'dontwannaknow.kr'), row(L.kakao, '카톡 공지방', '새 편·이벤트 알림만'));
     $('#adSlot').classList.toggle('hidden', !D.site.ads);
   };
 

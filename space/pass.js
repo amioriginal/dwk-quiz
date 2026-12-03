@@ -363,8 +363,31 @@
   loadCargoSummary();
 
   // ── 짐 · 역할 바꾸기 시트(3초 로그인 · 새 직업은 data.js shipRoles에 한 줄 추가) ──
-  const ROLES = (D.world && Array.isArray(D.world.shipRoles) && D.world.shipRoles.length) ? D.world.shipRoles : ['탑승객', '짐검사원', '승무원'];
-  const bModal = $('boardModal'), roleChips = $('roleChips'), editBagIn = $('editBagIn'), bmAuth = $('bmAuth'), bmAll = $('bmAll'), bmAge = $('bmAge'), bmMkt = $('bmMkt'), bmOauth = $('bmOauth'), bmSaveBtn = $('bmSaveBtn'), bmErr = $('bmErr'), bmCloseBtn = $('bmCloseBtn');
+  const ROLES = (D.world && Array.isArray(D.world.shipRoles) && D.world.shipRoles.length) ? D.world.shipRoles : ['탑승객', '짐검사원', '승무원', '탐사대원', '밀수꾼'];
+  const bModal = $('boardModal'), roleChips = $('roleChips'), editBagIn = $('editBagIn'), bmAuth = $('bmAuth'), bmAll = $('bmAll'), bmAge = $('bmAge'), bmMkt = $('bmMkt'), bmOauth = $('bmOauth'), bmSaveBtn = $('bmSaveBtn'), bmErr = $('bmErr'), bmCloseBtn = $('bmCloseBtn'), appWaitBtn = $('appWaitBtn');
+  const syncAppWaitBtn = () => {
+    if (!appWaitBtn) return;
+    const done = !!ls.get('app_wait_v1', '');
+    appWaitBtn.textContent = done ? '앱 출시 알림 예약됨 ✓' : '10만 출발 · 앱 출시 알림';
+  };
+  syncAppWaitBtn();
+  if (appWaitBtn) {
+    appWaitBtn.addEventListener('click', () => {
+      ls.set('app_wait_v1', String(Date.now()));
+      syncAppWaitBtn();
+      if (window.dwkT) {
+        window.dwkT('app_waitlist_click', {
+          src: cur ? cur.src : 'none',
+          role: (lastPass && lastPass.role) || '탑승객',
+          has_bag: (lastPass && lastPass.bag) ? 1 : 0,
+        }, 'pass');
+      }
+      if (cur && cur.src === 'ig' && bModal) {
+        openBoardModal();
+        setBmErr('10만 출발 앱 알림을 예약했어. 여기서 원하는 직업과 짐도 미리 골라 둘 수 있어 ✓', true);
+      }
+    });
+  }
   if (bmAll && bmAge && bmMkt) {
     bmAll.addEventListener('change', () => { bmAge.checked = bmAll.checked; bmMkt.checked = bmAll.checked; });
     const syncBmAll = () => { bmAll.checked = bmAge.checked && bmMkt.checked; };
@@ -382,7 +405,10 @@
       b.type = 'button'; b.className = 'bm-chip' + (r === selRole ? ' on' : '');
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(r === selRole));
       b.textContent = r;
-      b.addEventListener('click', () => renderRoleChips(r));
+      b.addEventListener('click', () => {
+        renderRoleChips(r);
+        if (window.dwkT) window.dwkT('role_pick', { role: r, saved: 0 }, r);
+      });
       return b;
     }));
   };
@@ -465,6 +491,7 @@
     bmSaveBtn.disabled = false;
     if (!r.ok) { setBmErr(errKo(r.why, r.msg)); return; }
     setBmErr('탑승권에 바로 반영했어 ✓', true);
+    if (window.dwkT) window.dwkT('role_pick', { role: selRole, saved: 1 }, selRole);
     await find(cur.key);
     setTimeout(closeBoardModal, 550);
   });
