@@ -135,16 +135,16 @@
       $('tLabel').textContent = q;
       tSeat.textContent = r.many ? '같은 이름이 여럿이야' : '명단 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
       tNote.textContent = r.many ? '같은 이름의 채널이 둘 이상이야. 채널 주소의 @핸들로 찾아 줘.'
-        : `유튜브 구독자 ${nf(r.yt_total)}명 중 구독을 공개로 둔 ${nf(r.yt_public)}명만 우리가 볼 수 있어. 유튜브 앱(내 페이지 → 프로필 편집 → 개인정보 보호) 또는 웹 설정에서 「내 구독정보 모두 비공개」를 끄면, 10분마다 자동 갱신돼 구독한 순서대로 좌석이 생겨.`;
+        : `유튜브 구독자 ${nf(r.yt_total)}명 중 구독을 공개로 둔 ${nf(r.yt_public)}명만 우리가 볼 수 있어. 유튜브 앱(내 페이지 → 프로필 편집 → 개인정보 보호) 또는 웹 설정에서 「내 구독정보 모두 비공개」를 끄면, 30분마다 자동 갱신돼 구독한 순서대로 좌석이 생겨.`;
       return;
     }
     const label = r.title || '@' + r.handle;
     const no = seatNo(r.seat);
-    const cls = [r.first ? '퍼스트클래스' : '일반석', '유튜브 구독', r.subscribed_on && `${md(r.subscribed_on)} 탑승`].filter(Boolean).join(' · ');
+    const cls = [r.first ? '퍼스트클래스' : '이코노미석', '유튜브 구독', r.subscribed_on && `${md(r.subscribed_on)} 탑승`].filter(Boolean).join(' · ');
     $('tLabel').textContent = `${label} · 좌석 번호`;
     tSeat.textContent = no;
     tClass.textContent = cls;
-    tNote.textContent = `${at ? at + ' ' : ''}유튜브 공개 구독 명단 기준이야(10분마다 자동 갱신).`;
+    tNote.textContent = `${at ? at + ' ' : ''}유튜브 공개 구독 명단 기준이야(30분마다 자동 갱신).`;
     cardInfo = { label, seat: no, cls, bag: '', srcLabel: '유튜브' };
     try { window.DWKAccount && window.DWKAccount.savePass({ yt: r.handle || r.title || q, seat: r.seat }); } catch (e) {}
     tShare.hidden = false;
