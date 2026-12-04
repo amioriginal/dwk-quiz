@@ -80,7 +80,7 @@
   const metaLi = (k, v) => { const e = document.createElement('li'); const b = document.createElement('b'); b.textContent = k; const s = document.createElement('span'); s.textContent = v; e.append(b, s); return e; };
   const clearTicket = () => {
     ticket.hidden = false; showErr(''); resetShareBtns();
-    ticket.classList.remove('pending'); tSeat.classList.remove('word'); tBag.hidden = true; tRole.hidden = true; tShare.hidden = true; tActs.hidden = true; tMeta.hidden = true; tMeta.replaceChildren(); if (editBoardBtn) editBoardBtn.hidden = true; if (upgradeBtn) upgradeBtn.hidden = true; cardInfo = null; lastPass = null;
+    ticket.classList.remove('pending'); tSeat.classList.remove('word'); tBag.hidden = true; tRole.hidden = true; tShare.hidden = true; tActs.hidden = true; tMeta.hidden = true; tMeta.replaceChildren(); if ($('tPendingActs')) $('tPendingActs').hidden = true; if (editBoardBtn) editBoardBtn.hidden = true; if (upgradeBtn) upgradeBtn.hidden = true; cardInfo = null; lastPass = null;
   };
   const render = (r, id) => {
     clearTicket();
@@ -114,17 +114,17 @@
     if (r.pred_seat > 1) {
       tSeat.textContent = `${seatNo(r.pred_seat)} 근처`;
       tClass.textContent = '예정 · 아직 확정 전';
-      tNote.textContent = `탑승권은 10분마다 자동 갱신돼. 방금 돈워너노우호 연재 릴스에 댓글을 남겼다면 10분 뒤에 다시 검색해 봐!${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+      tNote.textContent = `3초 로그인하면 지금 바로 퍼스트클래스 탑승권을 받을 수 있어. 또는 게시물에 챙겨갈 짐을 댓글로 남기면 바로 집계돼!${r.found ? '' : ' (아이디 철자도 한 번 확인해 줘.)'}`;
     } else { // 예정 번호를 못 냈으면 숫자를 지어내지 않는다
-      tSeat.textContent = '10분 이내 반영 대기 중'; tSeat.classList.add('word'); tClass.textContent = '';
-      tNote.textContent = `탑승권은 10분마다 자동 갱신돼. 방금 돈워너노우호 연재 릴스에 댓글을 남겼다면 10분 뒤에 다시 검색해 봐!${r.found ? '' : ' 아이디 철자도 한 번 확인해 줘.'}`;
+      tSeat.textContent = '바로 탑승권 발급 가능'; tSeat.classList.add('word'); tClass.textContent = '';
+      tNote.textContent = `3초 로그인하면 지금 바로 퍼스트클래스 탑승권을 받을 수 있어. 또는 게시물에 챙겨갈 짐을 댓글로 남기면 바로 집계돼!${r.found ? '' : ' (아이디 철자도 한 번 확인해 줘.)'}`;
     }
     const rows = [];
-    if (lastAt) rows.push(metaLi('마지막 좌석 반영', lastAt));
-    rows.push(metaLi('갱신 주기', '10분마다 자동 갱신'));
-    rows.push(metaLi('짐(댓글)', r.bag ? '먼저 실렸어 · 10분 안에 좌석 확정' : '돈워너노우호 연재 릴스에 댓글을 남기면 10분 안에 좌석과 짐이 자동 반영돼'));
-    rows.push(metaLi('탑승권 저장', '확정되면 저장할 수 있어'));
+    if (lastAt) rows.push(metaLi('최근 반영', lastAt));
+    rows.push(metaLi('즉시 발급', '3초 로그인 → 퍼스트클래스 탑승권 바로 확정'));
+    rows.push(metaLi('댓글 자동 집계', '돈워너노우호 게시물에 챙겨갈 짐을 남기면 바로 집계돼'));
     tMeta.replaceChildren(...rows); tMeta.hidden = false;
+    if ($('tPendingActs')) $('tPendingActs').hidden = false;
   };
   const renderYt = (r, q) => {
     ticket.hidden = false; showErr(''); resetShareBtns();
@@ -520,9 +520,43 @@
       if (A && A.open) A.open('', '3초 로그인하고 퍼스트클래스 무료 업그레이드');
     });
   }
+  const submitIssueSeat = async (ig) => {
+    const A = window.DWKAccount;
+    if (!A || !A.isLinked || !A.isLinked() || !A.client) return { ok: false };
+    try {
+      const c = await A.client();
+      const { data, error } = await c.rpc('issue_my_seat', { p_ig_handle: ig || null });
+      return (!error && data && data.ok) ? data : { ok: false, msg: (data && data.msg) || '' };
+    } catch (e) { return { ok: false }; }
+  };
+  const issueSeatBtn = $('issueSeatBtn');
+  if (issueSeatBtn) {
+    issueSeatBtn.addEventListener('click', async () => {
+      if (!cur || cur.src !== 'ig') return;
+      const A = window.DWKAccount;
+      if (A && A.isLinked && A.isLinked()) {
+        issueSeatBtn.disabled = true;
+        const r = await submitIssueSeat(cur.key);
+        issueSeatBtn.disabled = false;
+        if (r.ok) await find(cur.key);
+        else showErr(r.msg || '발급에 실패했어. 잠시 뒤에 다시 눌러 줘.');
+        return;
+      }
+      ls.set('t_issue_pending', { ig: cur.key, at: Date.now() });
+      if (A && A.open) A.open('', '3초 로그인하고 바로 퍼스트클래스 탑승권 받기');
+    });
+  }
   const resumePendingBoard = async () => {
     const A = window.DWKAccount;
     if (!A || !A.isLinked || !A.isLinked()) return;
+    const iss = ls.get('t_issue_pending', null);
+    if (iss && iss.ig && (Date.now() - (iss.at || 0) <= 30 * 60 * 1000)) {
+      const ir = await submitIssueSeat(iss.ig);
+      if (ir.ok) {
+        try { localStorage.removeItem('dwk_t_issue_pending'); } catch (e) {}
+        setMode('ig', true); idIn.value = iss.ig; await find(iss.ig);
+      }
+    }
     const up = ls.get('t_upgrade_pending', null);
     if (up && up.ig && (Date.now() - (up.at || 0) <= 30 * 60 * 1000)) {
       const ur = await submitUpgrade(up.ig);
