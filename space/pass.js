@@ -92,14 +92,14 @@
     if (r.found && r.seat) {
       $('tLabel').textContent = `@${r.id} · 확정 좌석`;
       const no = seatNo(r.seat);
-      const grade = r.seat === 1 ? '우리 배' : (r.first_upgraded ? '퍼스트클래스 · 업그레이드' : (r.first ? '퍼스트클래스' : '일반석'));
+      const grade = r.seat === 1 ? '우리 배' : (r.first_upgraded ? '퍼스트클래스 · 업그레이드' : (r.first ? '퍼스트클래스' : '이코노미석'));
       const cls = [grade, r.followed_on && `${md(r.followed_on)} 탑승`].filter(Boolean).join(' · ');
       tSeat.textContent = no;
       tClass.textContent = r.seat === 1 ? cls : `확정 · ${cls}`;
       tRole.textContent = `역할 · ${role}`; tRole.hidden = false;
       tNote.textContent = r.seat === 1 ? '돈워너노우호 그 자체야.'
-        : (!r.first ? '일반석(이코노미)이야. 3초 로그인하면 퍼스트클래스로 무료 업그레이드돼.'
-          : `${r.list_at ? whenKo(r.list_at) + '까지' : (list ? list + ' 명단' : '')} 팔로우한 순서대로 새긴 번호야. 한 번 새긴 번호는 안 바뀌어.`);
+        : (!r.first ? '이코노미석이야. 3초 로그인하면 퍼스트클래스로 무료 업그레이드돼.'
+          : `${r.list_at ? whenKo(r.list_at) + '까지' : (list ? list + ' 명단' : '')} 탑승한 순서대로 새긴 번호야. 한 번 새긴 번호는 안 바뀌어.`);
       cardInfo = { label: `@${r.id}`, seat: no, cls, bag: r.bag || '', role, srcLabel: '인스타그램' };
       try { window.DWKAccount && window.DWKAccount.savePass({ ig: r.id, seat: r.seat }); } catch (e) {}
       if (editBoardBtn) editBoardBtn.hidden = false;

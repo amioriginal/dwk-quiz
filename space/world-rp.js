@@ -674,11 +674,20 @@ export function install(EXT) {
     );
   }
 
-  // ── 11. GTA 맞짱(PvP + AI 깡패 NPC 2명 + 넉백 + 3D 타격 링 + HP 바) ──
+  // ── 11. GTA 맞짱(PvP + AI 깡패 NPC 2명 + 넉백 + 3D 타격 링 + HP 바) + 점프(Space / 버튼) ──
   let myHp = 100, myKoUntil = 0, atkCombo = 0, atkCd = 0;
+  let jumpY = 0, jumpVy = 0;
   const hpBar = el('div', { class: 'rp-hp hidden', id: 'rpHp' }, el('span', { id: 'rpHpTxt' }, 'HP 100'), el('i', { id: 'rpHpFill', style: 'width:100%' }));
   const fightBtn = el('button', { class: 'rp-fight-btn', id: 'rpFightBtn', type: 'button', onclick: doBrawlAttack }, el('b', {}, '맞짱'), el('em', {}, 'F'));
-  document.body.append(hpBar, fightBtn);
+  const jumpBtn = el('button', { class: 'rp-jump-btn', id: 'rpJumpBtn', type: 'button', onclick: doJump }, el('b', {}, '점프'), el('em', {}, 'Space'));
+  document.body.append(hpBar, fightBtn, jumpBtn);
+
+  function doJump() {
+    if (jumpY > 0.02 || performance.now() < myKoUntil) return;
+    jumpVy = 9.2;
+    playerAnim('jump', true);
+    send('rp_jump', {});
+  }
   const hitRing = mesh(new THREE.RingGeometry(0.4, 0.78, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4a4a, transparent: true, opacity: 0, depthWrite: false }), 0, 0.14, 0, false);
   world.add(hitRing);
   let hitRingT = 0;
@@ -778,10 +787,18 @@ export function install(EXT) {
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (e.key === 'f' || e.key === 'F') doBrawlAttack();
+    else if (e.code === 'Space') { e.preventDefault(); doJump(); }
   });
 
   onTick((dt, t) => {
     const now = performance.now();
+    // 점프 물리(중력)
+    if (jumpY > 0 || jumpVy > 0) {
+      jumpY += jumpVy * dt;
+      jumpVy -= 26 * dt;
+      if (jumpY <= 0) { jumpY = 0; jumpVy = 0; }
+      player.root.position.y = jumpY;
+    }
     // 병원 치유 존 맥동 + 감옥 경광등 깜빡임 + 수감 시 철창 안 유지
     healZone.scale.setScalar(1 + Math.sin(t * 3.5) * 0.08);
     jailBeacon.material.color.setHex((Math.floor(t * 4) % 2) ? 0xff2a2a : 0x440808);

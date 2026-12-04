@@ -118,12 +118,16 @@ body.ui-hide-stat .rp-badge { top: calc(14px + env(safe-area-inset-top)) !import
 .rp-fight-btn { position: fixed; right: 16px; bottom: calc(206px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 999px; background: linear-gradient(135deg, rgba(84, 16, 22, .94), rgba(32, 8, 12, .96)); color: #fff; border: 2px solid #ff5a5a; font: 700 13px/1 'Galmuri11', var(--pix); cursor: pointer; box-shadow: 0 0 18px rgba(255, 60, 60, .4); backdrop-filter: blur(8px); transition: transform .1s; }
 .rp-fight-btn:active { transform: scale(.92); }
 .rp-fight-btn em { font-style: normal; font-size: 11px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, .15); color: #ff9a9a; }
+.rp-jump-btn { position: fixed; right: 118px; bottom: calc(154px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 6px; padding: 11px 15px; border-radius: 999px; background: rgba(12, 18, 28, .92); color: #eef6ff; border: 2px solid rgba(255, 255, 255, .45); font: 700 13px/1 'Galmuri11', var(--pix); cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); backdrop-filter: blur(8px); transition: transform .1s; }
+.rp-jump-btn:active { transform: scale(.92); }
+.rp-jump-btn em { font-style: normal; font-size: 10px; padding: 2px 5px; border-radius: 6px; background: rgba(255, 255, 255, .14); color: #c7d9ea; }
 .rp-hp { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 8; width: 140px; padding: 4px 8px; border-radius: 999px; background: rgba(8, 13, 20, .86); border: 1px solid rgba(255, 90, 90, .55); text-align: center; font: 700 11px/1 'Galmuri11', var(--pix); color: #fff; backdrop-filter: blur(6px); }
 .rp-hp i { display: block; height: 5px; margin-top: 3px; border-radius: 999px; background: linear-gradient(90deg, #ff4a4a, #ff9a4a); transition: width .15s; }
 @media (max-height: 520px) and (orientation: landscape) {
   .rp-fight-btn { right: 16px; bottom: 120px; padding: 8px 13px; font-size: 12px; }
+  .rp-jump-btn { right: 126px; bottom: 72px; padding: 8px 12px; font-size: 12px; }
 }
-body.ui-hide-all .rp-ward-btn, body.ui-hide-all .rp-fight-btn, body.ui-hide-all .rp-hp, body.ui-hide-act .rp-fight-btn { display: none !important; }
+body.ui-hide-all .rp-ward-btn, body.ui-hide-all .rp-fight-btn, body.ui-hide-all .rp-jump-btn, body.ui-hide-all .rp-hp, body.ui-hide-act .rp-fight-btn, body.ui-hide-act .rp-jump-btn { display: none !important; }
 .ui-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 14px; }
 .ui-seg button { padding: 9px 6px; border-radius: 9px; background: rgba(18, 28, 40, .9); color: #b7c8da; border: 1px solid rgba(95, 232, 255, .25); font: 700 12px/1 'Galmuri11', var(--pix); cursor: pointer; }
 .ui-seg button.on { background: #ffd84a; color: #161103; border-color: #ffd84a; }
