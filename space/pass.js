@@ -368,7 +368,7 @@
   const syncAppWaitBtn = () => {
     if (!appWaitBtn) return;
     const done = !!ls.get('app_wait_v1', '');
-    appWaitBtn.textContent = done ? '앱 출시 알림 예약됨 ✓' : '10만 출발 · 앱 출시 알림';
+    appWaitBtn.textContent = done ? '출발 알림 예약됨 ✓' : '10만 출발 알림 예약';
   };
   syncAppWaitBtn();
   if (appWaitBtn) {
@@ -384,7 +384,7 @@
       }
       if (cur && cur.src === 'ig' && bModal) {
         openBoardModal();
-        setBmErr('10만 출발 앱 알림을 예약했어. 여기서 원하는 직업과 짐도 미리 골라 둘 수 있어 ✓', true);
+        setBmErr('10만 출발 알림을 예약했어. 여기서 원하는 직업과 짐도 미리 골라 둘 수 있어 ✓', true);
       }
     });
   }
